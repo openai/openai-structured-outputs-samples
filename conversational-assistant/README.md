@@ -22,8 +22,8 @@ It also showcases how to do generative UI, using Structured Outputs to reliably 
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   cd conversational-assistant
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples/conversational-assistant
    ```
 
 2. Install dependencies:

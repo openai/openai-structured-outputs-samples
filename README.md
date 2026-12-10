@@ -33,12 +33,13 @@ Each app demonstrates practical ways to leverage this feature to build applicati
 2. **Clone the Repository:**
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples
    ```
 
 3. **Try a sample App:**
 
-   - Navigate to the sample app you want to try (`cd /<app_folder>`)
+   - Navigate to the sample app you want to try (for example, `cd generative-ui`)
    - Refer to the README of the app to run it locally.
 
 4. **Make it your own**

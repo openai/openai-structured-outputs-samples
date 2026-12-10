@@ -18,8 +18,8 @@ This simple demo app showcases how to generate UI dynamically based on a user in
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   cd generative-ui
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples/generative-ui
    ```
 
 2. Install dependencies:

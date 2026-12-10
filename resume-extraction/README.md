@@ -19,8 +19,8 @@ As an example, the app extracts key details from PDF resumes.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   cd resume-extraction
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples/resume-extraction
    ```
 
 2. Install dependencies:
