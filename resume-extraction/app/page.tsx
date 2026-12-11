@@ -38,7 +38,7 @@ const ResumeExtraction: React.FC = () => {
           while (!done) {
             const { value, done: readerDone } = await reader.read()
             done = readerDone
-            const chunkValue = decoder.decode(value)
+            const chunkValue = decoder.decode(value, { stream: !readerDone })
             partialData += chunkValue
 
             const dataParts = partialData.split('\n')
