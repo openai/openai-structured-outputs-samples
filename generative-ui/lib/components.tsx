@@ -1,6 +1,8 @@
 // Components that will be used by the generate_ui tool
 
 import React from 'react'
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import { type ChartConfig, ChartContainer } from '@/components/ui/chart'
 import {
   Table,
   TableBody,
@@ -9,9 +11,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { ChartConfig, ChartContainer } from '@/components/ui/chart'
-import { getComponent } from './components-mapping'
+import { getComponent, type UIComponent } from './components-mapping'
 
 // Utility Functions
 const formatKey = (key: string) =>
@@ -47,11 +47,12 @@ const getChartData = (columns: { label?: string; value?: string }[]) => {
     })
 }
 
-export const CardComponent = ({ children }: { children?: any[] }) => (
+export const CardComponent = ({ children }: { children?: UIComponent[] }) => (
   <div className="flex flex-col w-full bg-white rounded-lg p-4 shadow-md my-2 min-w-52">
     {children ? (
       <div className="flex flex-col gap-4">
-        {children.map((child: any, index: number) => (
+        {children.map((child, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: streamed children are append-only and have no IDs
           <React.Fragment key={index}>{getComponent(child)}</React.Fragment>
         ))}
       </div>
@@ -59,10 +60,15 @@ export const CardComponent = ({ children }: { children?: any[] }) => (
   </div>
 )
 
-export const CarouselComponent = ({ children }: { children?: any[] }) => (
+export const CarouselComponent = ({
+  children
+}: {
+  children?: UIComponent[]
+}) => (
   <div className="flex gap-2 overflow-x-scroll w-full">
     {children
-      ? children.map((child: any, index: number) => (
+      ? children.map((child, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: streamed children are append-only and have no IDs
           <React.Fragment key={index}>{getComponent(child)}</React.Fragment>
         ))
       : null}
@@ -118,21 +124,22 @@ export const TableComponent = ({
   rows
 }: {
   columns?: { key?: string; title?: string }[]
-  rows?: any[]
+  rows?: { values?: (string | number)[] }[]
 }) => (
   <Table>
     <TableHeader>
       <TableRow>
-        {columns?.map((column, index) => (
-          <TableHead key={index}>{column.title}</TableHead>
+        {columns?.map(column => (
+          <TableHead key={column.key}>{column.title}</TableHead>
         ))}
       </TableRow>
     </TableHeader>
     <TableBody>
       {rows?.map((row, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: streamed rows are append-only and have no IDs
         <TableRow key={index}>
-          {row.values?.map((value: string, index: number) => (
-            <TableCell key={index}>{value}</TableCell>
+          {row.values?.map((value, index) => (
+            <TableCell key={columns?.[index]?.key}>{value}</TableCell>
           ))}
         </TableRow>
       ))}
@@ -141,8 +148,9 @@ export const TableComponent = ({
 )
 
 // Components Map
-export const componentsMap: Record<string, React.FC<any>> = {
+export const componentsMap = {
   card: CardComponent,
+  item: CardComponent,
   carousel: CarouselComponent,
   header: HeaderComponent,
   container: ContainerComponent,

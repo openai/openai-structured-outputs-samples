@@ -1,10 +1,10 @@
 import OpenAI from 'openai'
-import { MODEL, SYSTEM_PROMPT } from '@/lib/constants'
-import { generateUITool } from '@/lib/generate-ui-tool'
 import type {
   ChatCompletionMessageParam,
   ChatCompletionTool
 } from 'openai/resources/chat/completions'
+import { MODEL, SYSTEM_PROMPT } from '@/lib/constants'
+import { generateUITool } from '@/lib/generate-ui-tool'
 
 const openai = new OpenAI()
 
@@ -133,9 +133,9 @@ export async function POST(request: Request) {
         Connection: 'keep-alive'
       }
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in POST handler:', error)
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: 'Unable to generate UI.' }), {
       status: 500
     })
   }
