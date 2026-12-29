@@ -1,14 +1,14 @@
-import React, { useState } from 'react'
-
-import {
+import { Braces, ChevronDown, ChevronRight, X } from 'lucide-react'
+import type React from 'react'
+import { useState } from 'react'
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
+import { coy } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import type {
   EducationItem,
   ExperienceItem,
   ResumeValues,
   Skill as SkillInterface
 } from '@/lib/resume'
-import { Braces, ChevronDown, ChevronRight, X } from 'lucide-react'
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { coy } from 'react-syntax-highlighter/dist/esm/styles/prism'
 
 interface ExtractedValuesProps {
   values: ResumeValues | undefined
@@ -25,7 +25,13 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
 
   return (
     <div className="relative h-full w-full">
-      <div className="absolute right-4 top-4 z-10" onClick={toggleShowJSON}>
+      <button
+        type="button"
+        aria-label="Toggle JSON"
+        aria-pressed={showJSON}
+        className="absolute right-4 top-4 z-10"
+        onClick={toggleShowJSON}
+      >
         {showJSON ? (
           <X
             size={20}
@@ -37,14 +43,14 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
             className="cursor-pointer text-neutral-900 hover:text-neutral-700"
           />
         )}
-      </div>
+      </button>
       <div className="bg-white p-8 text-stone-900 h-full overflow-y-scroll rounded-xl">
         <div
           className={`text-sm font-mono overflow-x-scroll h-full overflow-y-scroll rounded-xl ${
             showJSON ? 'h-full' : 'hidden'
           }`}
         >
-          {values ? (
+          {showJSON && values ? (
             <SyntaxHighlighter
               language="json"
               style={coy}
@@ -88,13 +94,11 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
             )}
             <div className="flex items-center mt-2">
               {!values?.location ? (
-                <>
-                  <div
-                    className={`h-6 w-28 rounded-md bg-stone-100 ${
-                      loading ? 'animate-pulse' : ''
-                    } mt-2`}
-                  ></div>
-                </>
+                <div
+                  className={`h-6 w-28 rounded-md bg-stone-100 ${
+                    loading ? 'animate-pulse' : ''
+                  } mt-2`}
+                ></div>
               ) : (
                 <div className="text-gray-500 text-xs">{values.location}</div>
               )}
@@ -103,10 +107,9 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
           {/* CONTACT */}
           <div className="mt-4 text-xs min-h-[100px]">
             <CategoryTitle title="Contact" />
-            {!values?.contactInfo ? (
-              <>
-                {[...Array(3)].map((_, index) => (
-                  <div key={index} className="flex items-center">
+            {!values?.contactInfo
+              ? [1, 2, 3].map(slot => (
+                  <div key={slot} className="flex items-center">
                     <div
                       className={`h-6 w-28 rounded-md bg-stone-100 ${
                         loading ? 'animate-pulse' : ''
@@ -118,29 +121,25 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
                       } mt-2`}
                     ></div>
                   </div>
-                ))}
-              </>
-            ) : (
-              Object.entries(values.contactInfo || {}).map(
-                ([key, value]) =>
-                  value && (
-                    <LabeledValue
-                      key={key}
-                      label={key.charAt(0).toUpperCase() + key.slice(1)}
-                      value={value}
-                    />
-                  )
-              )
-            )}
+                ))
+              : Object.entries(values.contactInfo || {}).map(
+                  ([key, value]) =>
+                    value && (
+                      <LabeledValue
+                        key={key}
+                        label={key.charAt(0).toUpperCase() + key.slice(1)}
+                        value={value}
+                      />
+                    )
+                )}
           </div>
           <Divider />
           {/* WORK EXPERIENCE */}
           <div className="mt-6 min-h-[100px]">
             <CategoryTitle title="Work Experience" />
-            {!values?.workExperience ? (
-              <>
-                {[...Array(2)].map((_, index) => (
-                  <div key={index} className="flex items-center">
+            {!values?.workExperience
+              ? [1, 2].map(slot => (
+                  <div key={slot} className="flex items-center">
                     <div
                       className={`h-6 w-28 rounded-md bg-stone-100 ${
                         loading ? 'animate-pulse' : ''
@@ -152,23 +151,20 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
                       } mt-2`}
                     ></div>
                   </div>
+                ))
+              : values.workExperience.map((experience, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: streamed entries are append-only and have no IDs
+                  <WorkExperience key={index} experience={experience} />
                 ))}
-              </>
-            ) : (
-              values.workExperience.map((experience, index) => (
-                <WorkExperience key={index} experience={experience} />
-              ))
-            )}
           </div>
           <Divider />
           {/* EDUCATION */}
           <div className="mt-6 min-h-[100px]">
             <CategoryTitle title="Education" />
 
-            {!values?.education ? (
-              <>
-                {[...Array(2)].map((_, index) => (
-                  <div key={index} className="flex items-center">
+            {!values?.education
+              ? [1, 2].map(slot => (
+                  <div key={slot} className="flex items-center">
                     <div
                       className={`h-6 w-28 rounded-md bg-stone-100 ${
                         loading ? 'animate-pulse' : ''
@@ -180,13 +176,11 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
                       } mt-2`}
                     ></div>
                   </div>
+                ))
+              : values.education.map((experience, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: streamed entries are append-only and have no IDs
+                  <Education key={index} experience={experience} />
                 ))}
-              </>
-            ) : (
-              values.education.map((experience, index) => (
-                <Education key={index} experience={experience} />
-              ))
-            )}
           </div>
           <Divider />
 
@@ -195,22 +189,18 @@ const ExtractedValues: React.FC<ExtractedValuesProps> = ({
             <CategoryTitle title="Skills" />
             <div className="flex w-full">
               <div className="flex gap-2 flex-wrap">
-                {!values?.skills ? (
-                  <>
-                    {[...Array(6)].map((_, index) => (
+                {!values?.skills
+                  ? [1, 2, 3, 4, 5, 6].map(slot => (
                       <div
-                        key={index}
+                        key={slot}
                         className={`flex text-xs px-3 py-1 rounded-full bg-stone-100 text-gray-800 mr-1 w-16 h-6 ${
                           loading ? 'animate-pulse' : ''
                         }`}
                       ></div>
+                    ))
+                  : values.skills.map(skill => (
+                      <Skill key={skill.name} skill={skill} />
                     ))}
-                  </>
-                ) : (
-                  values.skills.map((skill, index) => (
-                    <Skill key={index} skill={skill} />
-                  ))
-                )}
               </div>
             </div>
           </div>
@@ -271,7 +261,10 @@ const WorkExperience: React.FC<{ experience: ExperienceItem }> = ({
             {experience.location && (
               <div className="text-gray-500 ml-1">({experience.location})</div>
             )}
-            <div
+            <button
+              type="button"
+              aria-label="Toggle description"
+              aria-expanded={isDescriptionVisible}
               onClick={toggleDescription}
               className="ml-2 cursor-pointer text-gray-400"
             >
@@ -280,7 +273,7 @@ const WorkExperience: React.FC<{ experience: ExperienceItem }> = ({
               ) : (
                 <ChevronRight className="size-4" />
               )}
-            </div>
+            </button>
           </div>
 
           {isDescriptionVisible && experience.description && (
@@ -310,7 +303,7 @@ const Education: React.FC<{ experience: EducationItem }> = ({ experience }) => {
         <div className="flex items-center pb-1  text-nowrap">
           <div>{`${
             experience.degree && experience.institution
-              ? experience.degree + ' at '
+              ? `${experience.degree} at `
               : experience.degree || ''
           }`}</div>
           {experience.institution && (
@@ -322,7 +315,10 @@ const Education: React.FC<{ experience: EducationItem }> = ({ experience }) => {
             <div className="text-gray-500 ml-1">({experience.location})</div>
           )}
           {experience.description && (
-            <div
+            <button
+              type="button"
+              aria-label="Toggle description"
+              aria-expanded={isDescriptionVisible}
               onClick={toggleDescription}
               className="ml-2 cursor-pointer text-gray-400"
             >
@@ -331,7 +327,7 @@ const Education: React.FC<{ experience: EducationItem }> = ({ experience }) => {
               ) : (
                 <ChevronRight className="size-4" />
               )}
-            </div>
+            </button>
           )}
         </div>
 
