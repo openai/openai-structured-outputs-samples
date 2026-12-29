@@ -1,19 +1,16 @@
-import React, { useEffect, useRef } from 'react'
-
-import { getComponent } from '@/lib/components-mapping'
 import { Braces, X } from 'lucide-react'
+import React, { useEffect, useRef } from 'react'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { coy } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import { getComponent } from '@/lib/components-mapping'
+
+import type { FunctionCallItem } from '@/lib/handle-message'
 
 interface FunctionCallProps {
-  functionCall: any
+  functionCall: FunctionCallItem | null
 }
 
-const UIDisplay: React.FC<FunctionCallProps> = ({
-  functionCall
-}: {
-  functionCall: any
-}) => {
+const UIDisplay: React.FC<FunctionCallProps> = ({ functionCall }) => {
   const [showJSON, setShowJSON] = React.useState(false)
 
   const toggleShowJSON = () => {
@@ -23,7 +20,7 @@ const UIDisplay: React.FC<FunctionCallProps> = ({
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'instant' })
+    if (functionCall) endRef.current?.scrollIntoView({ behavior: 'instant' })
   }, [functionCall])
 
   return (
@@ -32,7 +29,10 @@ const UIDisplay: React.FC<FunctionCallProps> = ({
         if (functionCall?.name === 'generate_ui') {
           return (
             <div className="w-full relative my-2 h-[70vh]">
-              <div
+              <button
+                type="button"
+                aria-label="Toggle JSON"
+                aria-pressed={showJSON}
                 className="absolute right-4 top-4 z-10"
                 onClick={toggleShowJSON}
               >
@@ -47,7 +47,7 @@ const UIDisplay: React.FC<FunctionCallProps> = ({
                     className="cursor-pointer text-neutral-900 hover:text-neutral-700"
                   />
                 )}
-              </div>
+              </button>
               <div
                 className={`text-xs max-h-[500px] font-mono overflow-x-scroll h-full w-full overflow-y-scroll rounded-xl ${
                   showJSON ? '' : 'hidden'

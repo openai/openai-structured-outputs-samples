@@ -1,11 +1,16 @@
 'use client'
 
+import { parse } from 'partial-json'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 import Chat from '@/components/chat'
 import UIDisplay from '@/components/ui-display'
 import { PROMPT_SUGGESTIONS } from '@/lib/constants'
-import { FunctionCallItem, handleMessage } from '@/lib/handle-message'
-import React, { useState, useEffect } from 'react'
-import { parse } from 'partial-json'
+import {
+  type FunctionCallItem,
+  handleMessage,
+  type StreamEvent
+} from '@/lib/handle-message'
 
 const MainInterface: React.FC = () => {
   const [functionCall, setFunctionCall] = useState<FunctionCallItem | null>(
@@ -36,7 +41,7 @@ const MainInterface: React.FC = () => {
     }
   }, [functionArguments])
 
-  const onMessage = async (data: any) => {
+  const onMessage = (data: StreamEvent) => {
     const { event: eventType, data: eventData } = data
 
     if (eventType === 'function_arguments_delta') {
@@ -67,7 +72,6 @@ const MainInterface: React.FC = () => {
       })
     } else if (eventType === 'function_arguments_done') {
       setFunctionArguments(eventData.arguments)
-      console.log('functionCall done', functionCall)
       setFunctionCall(prev => {
         if (prev) {
           return { ...prev, status: 'completed' }
@@ -94,14 +98,15 @@ const MainInterface: React.FC = () => {
       <div className="w-full flex-1 md:w-2/3 flex flex-col items-center justify-center gap-2">
         <Chat onSendMessage={handleSendMessage} suggestion={suggestion} />
         <div className="flex items-center gap-2 py-2 px-4 text-sm overflow-x-scroll w-full pb-4">
-          {PROMPT_SUGGESTIONS.map((sugg: string, index: number) => (
-            <div
-              key={index}
+          {PROMPT_SUGGESTIONS.map((sugg: string) => (
+            <button
+              type="button"
+              key={sugg}
               className="hover:bg-gray-100 cursor-pointer text-sm text-nowrap px-2 py-1 rounded-full border border-gray-300 text-gray-400"
               onClick={() => applySuggestion(sugg)}
             >
               {sugg}
-            </div>
+            </button>
           ))}
         </div>
       </div>

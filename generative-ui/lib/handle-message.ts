@@ -1,3 +1,12 @@
+import type { UIComponent } from './components-mapping'
+
+export type StreamEvent =
+  | {
+      event: 'function_arguments_delta' | 'function_arguments_done'
+      data: { callId: string; name: string; arguments: string }
+    }
+  | { event: 'assistant_delta'; data: unknown }
+
 export interface MessageItem {
   type: 'message'
   role: 'user' | 'assistant' | 'system'
@@ -10,7 +19,7 @@ export interface FunctionCallItem {
   id: string
   name: string
   arguments: string
-  parsedArguments: any
+  parsedArguments: { component?: UIComponent }
   output: string | null
 }
 
@@ -18,9 +27,8 @@ export type Item = MessageItem | FunctionCallItem
 
 export const handleMessage = async (
   user_input: string,
-  onMessage: (data: any) => void
+  onMessage: (data: StreamEvent) => void
 ) => {
-  console.log('Handle message', user_input)
   try {
     const response = await fetch('/api/generate_ui', {
       method: 'POST',
@@ -30,11 +38,11 @@ export const handleMessage = async (
       body: JSON.stringify({ user_input })
     })
 
-    if (!response.ok) {
-      console.error(`Error: ${response.statusText}`)
+    if (!response.ok || !response.body) {
+      throw new Error(`Error: ${response.statusText}`)
     }
 
-    const reader = response.body!.getReader()
+    const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let done = false
     let buffer = ''
@@ -62,7 +70,7 @@ export const handleMessage = async (
     }
 
     // Handle any remaining data in buffer
-    if (buffer && buffer.startsWith('data: ')) {
+    if (buffer.startsWith('data: ')) {
       const dataStr = buffer.slice(6)
       if (dataStr !== '[DONE]') {
         const data = JSON.parse(dataStr)

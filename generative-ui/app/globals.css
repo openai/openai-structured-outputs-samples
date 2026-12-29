@@ -20,8 +20,10 @@ body {
   font-family: var(--font-geist-sans);
 }
 
-.font-mono, pre, code {
-  font-family: var(--font-geist-mono) !important;
+.font-mono,
+pre,
+code {
+  font-family: var(--font-geist-mono);
 }
 
 @layer utilities {
