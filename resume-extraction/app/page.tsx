@@ -1,71 +1,69 @@
 'use client'
 
-import { ResumeValues } from '@/lib/resume'
-import React, { useCallback, useState } from 'react'
+import type React from 'react'
+import { useCallback, useState } from 'react'
 import ExtractedValues from '@/components/extracted-values'
 import FileDropper from '@/components/file-dropper'
+import type { ResumeValues } from '@/lib/resume'
 
 const ResumeExtraction: React.FC = () => {
   const [values, setValues] = useState<ResumeValues>()
   const [loading, setLoading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
 
-  const onFileSelected = useCallback(
-    (selectedFile: File) => {
-      setFile(selectedFile)
-      setLoading(true)
+  const onFileSelected = useCallback((selectedFile: File) => {
+    setFile(selectedFile)
+    setLoading(true)
 
-      // Start processing the file
-      ;(async () => {
-        try {
-          const formData = new FormData()
-          formData.append('files', selectedFile)
+    // Start processing the file
+    ;(async () => {
+      try {
+        const formData = new FormData()
+        formData.append('files', selectedFile)
 
-          const response = await fetch('/api/extract_resume', {
-            method: 'POST',
-            body: formData
-          })
+        const response = await fetch('/api/extract_resume', {
+          method: 'POST',
+          body: formData
+        })
 
-          if (!response.body) {
-            throw new Error('ReadableStream not supported in this browser.')
-          }
+        if (!response.body) {
+          throw new Error('ReadableStream not supported in this browser.')
+        }
 
-          const reader = response.body.getReader()
-          const decoder = new TextDecoder()
-          let done = false
-          let partialData = ''
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let done = false
+        let partialData = ''
 
-          while (!done) {
-            const { value, done: readerDone } = await reader.read()
-            done = readerDone
-            const chunkValue = decoder.decode(value)
-            partialData += chunkValue
+        while (!done) {
+          const { value, done: readerDone } = await reader.read()
+          done = readerDone
+          const chunkValue = decoder.decode(value)
+          partialData += chunkValue
 
-            const dataParts = partialData.split('\n')
-            partialData = dataParts.pop() || ''
+          const dataParts = partialData.split('\n')
+          partialData = dataParts.pop() || ''
 
-            for (const dataPart of dataParts) {
-              if (dataPart.trim() === '') continue
-              try {
-                const parsedData = JSON.parse(dataPart)
-                setValues(prevValues => ({
-                  ...prevValues,
-                  ...parsedData
-                }))
-              } catch (e) {
-                console.error('Error parsing JSON:', e)
-              }
+          for (const dataPart of dataParts) {
+            if (dataPart.trim() === '') continue
+            try {
+              const parsedData = JSON.parse(dataPart)
+              setValues(prevValues => ({
+                ...prevValues,
+                ...parsedData
+              }))
+            } catch (e) {
+              console.error('Error parsing JSON:', e)
             }
           }
-        } catch (error) {
-          console.error('Error extracting resume:', error)
-        } finally {
-          setLoading(false)
         }
-      })()
-    },
-    [setFile, setValues, setLoading]
-  )
+      } catch (error) {
+        console.error('Error extracting resume:', error)
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [])
 
   return (
     <div className="flex h-screen w-full py-2 px-4 flex-col">
@@ -74,7 +72,7 @@ const ResumeExtraction: React.FC = () => {
           <FileDropper
             file={file}
             setFile={setFile}
-            setValues={setValues}
+            clearValues={() => setValues(undefined)}
             onFileSelected={onFileSelected}
           />
         </div>
