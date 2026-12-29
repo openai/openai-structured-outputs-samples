@@ -3,23 +3,19 @@ import type React from 'react'
 import { memo, useCallback } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Document, Page, pdfjs } from 'react-pdf'
-import './file-dropper.css'
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
-
-const options = {
-  cMapUrl: '/cmaps/',
-  standardFontDataUrl: '/standard_fonts/'
-}
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+  import.meta.url
+).toString()
 
 interface FileDropperProps {
   file: File | null
-  setFile: (file: File | null) => void
-  clearValues: () => void
+  onReset: () => void
   onFileSelected: (file: File) => void
 }
 const FileDropper: React.FC<FileDropperProps> = memo(
-  ({ file, setFile, clearValues, onFileSelected }) => {
+  ({ file, onReset, onFileSelected }) => {
     const onDrop = useCallback(
       (acceptedFiles: File[]) => {
         if (acceptedFiles.length > 0) {
@@ -34,11 +30,6 @@ const FileDropper: React.FC<FileDropperProps> = memo(
       accept: { 'application/pdf': ['.pdf'] },
       multiple: false
     })
-
-    const resetResume = () => {
-      setFile(null)
-      clearValues()
-    }
 
     const loadExampleFile = () => {
       fetch('/example_resume.pdf')
@@ -59,17 +50,26 @@ const FileDropper: React.FC<FileDropperProps> = memo(
         {file ? (
           <div className="flex flex-col">
             <div className="document drop-shadow-md mt-4">
-              <Document file={file} options={options}>
-                <Page className="page" pageNumber={1} scale={0.8} />
+              <Document file={file} suspense={false}>
+                <Page
+                  className="page"
+                  pageNumber={1}
+                  scale={0.8}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                />
               </Document>
             </div>
             <div className="flex justify-center items-center mt-2">
               <div className="text-xs text-neutral-600 mr-2">{file.name}</div>
-              <Trash2
-                onClick={() => resetResume()}
-                size={12}
+              <button
+                type="button"
+                aria-label="Remove resume"
+                onClick={onReset}
                 className="cursor-pointer text-neutral-800"
-              />
+              >
+                <Trash2 size={12} />
+              </button>
             </div>
           </div>
         ) : (

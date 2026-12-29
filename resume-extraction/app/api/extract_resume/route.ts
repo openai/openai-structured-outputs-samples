@@ -6,8 +6,7 @@ import { ResumeSchema } from '@/lib/resume'
 
 async function parsePDF(file: File): Promise<string> {
   const task = getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    isEvalSupported: false
+    data: new Uint8Array(await file.arrayBuffer())
   })
   try {
     const document = await task.promise

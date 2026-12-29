@@ -16,19 +16,19 @@ As an example, the app extracts key details from PDF resumes.
 
 ## How to run
 
-Use Node.js 22 or later for the OpenAI SDK.
+Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna). You can change the model in [`lib/constants.ts`](lib/constants.ts).
 
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   cd resume-extraction
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples/resume-extraction
    ```
 
 2. Install dependencies:
 
    ```bash
-   npm i
+   npm ci
    ```
 
 3. Set up your environment:
@@ -37,7 +37,7 @@ Use Node.js 22 or later for the OpenAI SDK.
    export OPENAI_API_KEY=your-api-key
    ```
 
-   Or create a `.env` file in the `resume-extraction` folder containing:
+   Or create a `.env.local` file in the `resume-extraction` folder containing:
 
    ```bash
    OPENAI_API_KEY=<your-api-key>
@@ -59,4 +59,11 @@ You can then see the extracted fields stream in the UI. To see the full JSON res
 
 ![Resume Extraction Streaming Response](./public/screenshot-json.jpg)
 
-To update the fields extracted by the model, you can edit the zod schema in `lib/resume.ts` file.
+Edit [`lib/resume.ts`](lib/resume.ts) to change the Zod schema. Every field is required in the final response. The prompt asks for empty strings or arrays when information is missing. The UI also accepts partial snapshots while the Chat Completions stream is in progress.
+
+Keep `pdfjs-dist` at the exact version required by `react-pdf` so the local PDF worker matches the viewer.
+
+## Development
+
+Run `npm run check` to check formatting, imports and lint rules with Biome.
+Use `npm run format` to format files, `npm run typecheck` to check TypeScript and `npm run build` to build the production app.
