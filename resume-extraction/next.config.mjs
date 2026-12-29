@@ -3,4 +3,4 @@ const nextConfig = {
   serverExternalPackages: ['pdfjs-dist']
 }
 
-export default nextConfig;
+export default nextConfig

@@ -1,5 +1,6 @@
 import { FilePlus2, Trash2 } from 'lucide-react'
-import React, { memo, useCallback } from 'react'
+import type React from 'react'
+import { memo, useCallback } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Document, Page, pdfjs } from 'react-pdf'
 import './file-dropper.css'
@@ -14,11 +15,11 @@ const options = {
 interface FileDropperProps {
   file: File | null
   setFile: (file: File | null) => void
-  setValues: (values: any | null) => void
+  clearValues: () => void
   onFileSelected: (file: File) => void
 }
 const FileDropper: React.FC<FileDropperProps> = memo(
-  ({ file, setFile, setValues, onFileSelected }) => {
+  ({ file, setFile, clearValues, onFileSelected }) => {
     const onDrop = useCallback(
       (acceptedFiles: File[]) => {
         if (acceptedFiles.length > 0) {
@@ -36,10 +37,10 @@ const FileDropper: React.FC<FileDropperProps> = memo(
 
     const resetResume = () => {
       setFile(null)
-      setValues(null)
+      clearValues()
     }
 
-    const useExampleFile = () => {
+    const loadExampleFile = () => {
       fetch('/example_resume.pdf')
         .then(response => response.blob())
         .then(blob => {
@@ -94,12 +95,13 @@ const FileDropper: React.FC<FileDropperProps> = memo(
             </div>
             <div className="mt-2 text-sm text-stone-500">
               Or{' '}
-              <div
+              <button
+                type="button"
                 className="inline-block border-b border-stone-400 text-stone-400  cursor-pointer hover:text-stone-500"
-                onClick={useExampleFile}
+                onClick={loadExampleFile}
               >
                 use the example
-              </div>
+              </button>
             </div>
           </div>
         )}
