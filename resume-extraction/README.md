@@ -16,6 +16,8 @@ As an example, the app extracts key details from PDF resumes.
 
 ## How to run
 
+Use Node.js 22 or later for the OpenAI SDK.
+
 1. Clone the repository:
 
    ```bash
