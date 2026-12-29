@@ -1,93 +1,53 @@
 import { z } from 'zod'
 
-// Schema used to extract values in a structured way
+// Strict outputs require every field. Use empty strings and arrays for missing data.
 export const ResumeSchema = z.object({
-  name: z.string().optional(),
-  title: z.string().optional(),
-  location: z.string().optional(),
+  name: z.string(),
+  title: z.string(),
+  location: z.string(),
   contactInfo: z.object({
-    email: z.string().optional(),
-    website: z.string().optional(),
-    linkedin: z.string().optional(),
-    twitter: z.string().optional(),
-    github: z.string().optional()
+    email: z.string(),
+    website: z.string(),
+    linkedin: z.string(),
+    twitter: z.string(),
+    github: z.string()
   }),
   workExperience: z
     .array(
       z.object({
-        startYear: z.string().optional(),
-        endYear: z.string().optional(),
-        title: z.string().optional(),
-        company: z.string().optional(),
-        location: z.string().optional(),
-        description: z.string().optional()
-      }),
-      {
-        description:
-          'Work experience, ordered from the most recent to the oldest.'
-      }
+        startYear: z.string(),
+        endYear: z.string(),
+        title: z.string(),
+        company: z.string(),
+        location: z.string(),
+        description: z.string()
+      })
     )
-    .optional(),
+    .describe('Work experience, ordered from the most recent to the oldest.'),
   education: z
     .array(
       z.object({
-        startYear: z.string().optional(),
-        endYear: z.string().optional(),
-        degree: z.string().optional(),
-        institution: z.string().optional(),
-        location: z.string().optional(),
-        description: z.string().optional()
-      }),
-      {
-        description: 'Education, ordered from the most recent to the oldest.'
-      }
-    )
-    .optional(),
-  skills: z
-    .array(
-      z.object({
-        name: z.string().optional()
+        startYear: z.string(),
+        endYear: z.string(),
+        degree: z.string(),
+        institution: z.string(),
+        location: z.string(),
+        description: z.string()
       })
     )
-    .optional()
+    .describe('Education, ordered from the most recent to the oldest.'),
+  skills: z.array(z.object({ name: z.string() }))
 })
 
-export interface ExperienceItem {
-  title?: string
-  company?: string
-  startYear?: string
-  endYear?: string
-  location?: string
-  description?: string
-}
-
-export interface EducationItem {
-  institution?: string
-  degree?: string
-  startYear?: string
-  endYear?: string
-  location?: string
-  description?: string
-}
-
-export interface Skill {
-  name: string
-  level?: string
-}
-
-export interface ContactInfo {
-  email?: string
-  phone?: string
-  website?: string
-  linkedin?: string
-  twitter?: string
-}
-
-export interface ResumeValues {
-  name?: string
-  title?: string
-  location?: string
-  contactInfo?: ContactInfo
+// A streaming snapshot can stop partway through any object or array.
+type Resume = z.infer<typeof ResumeSchema>
+export type ExperienceItem = Partial<Resume['workExperience'][number]>
+export type EducationItem = Partial<Resume['education'][number]>
+export type Skill = Partial<Resume['skills'][number]>
+export type ResumeValues = Partial<
+  Pick<Resume, 'name' | 'title' | 'location'>
+> & {
+  contactInfo?: Partial<Resume['contactInfo']>
   workExperience?: ExperienceItem[]
   education?: EducationItem[]
   skills?: Skill[]
