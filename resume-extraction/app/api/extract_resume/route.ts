@@ -17,7 +17,9 @@ async function parsePDF(file: File): Promise<string> {
       const { items } = await page.getTextContent()
       pages.push(
         items
-          .map(item => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
+          .map(item =>
+            'str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''
+          )
           .join(' ')
       )
       page.cleanup()
