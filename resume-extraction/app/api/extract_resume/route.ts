@@ -1,19 +1,33 @@
 import OpenAI from 'openai'
 import { zodResponseFormat } from 'openai/helpers/zod'
-import PDFParser from 'pdf2json'
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { EXTRACT_VALUES_PROMPT, MODEL } from '@/lib/constants'
 import { ResumeSchema } from '@/lib/resume'
 
 async function parsePDF(file: File): Promise<string> {
-  const buffer = Buffer.from(await file.arrayBuffer())
-  return new Promise((resolve, reject) => {
-    const parser = new PDFParser(null, true)
-    parser.on('pdfParser_dataError', error => {
-      reject(error instanceof Error ? error : error.parserError)
-    })
-    parser.on('pdfParser_dataReady', () => resolve(parser.getRawTextContent()))
-    parser.parseBuffer(buffer)
+  const task = getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    isEvalSupported: false
   })
+  try {
+    const document = await task.promise
+    const pages: string[] = []
+    for (let i = 1; i <= document.numPages; i++) {
+      const page = await document.getPage(i)
+      const { items } = await page.getTextContent()
+      pages.push(
+        items
+          .map(item =>
+            'str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''
+          )
+          .join(' ')
+      )
+      page.cleanup()
+    }
+    return pages.join('\n')
+  } finally {
+    await task.destroy()
+  }
 }
 
 export async function POST(request: Request) {

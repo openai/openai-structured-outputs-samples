@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import { MODEL, SYSTEM_PROMPT } from '@/lib/constants'
 import { generateUITool } from '@/lib/generate-ui-tool'
-import {
+import type {
   ChatCompletionMessageParam,
   ChatCompletionTool
 } from 'openai/resources/chat/completions'
@@ -21,14 +21,22 @@ const tools = toolsDefinition.map(tool => {
 })
 
 export async function POST(request: Request) {
-  const { user_input } = await request.json()
+  const input: unknown = await request.json().catch(() => null)
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    !('user_input' in input) ||
+    typeof input.user_input !== 'string' ||
+    !input.user_input.trim()
+  ) {
+    return Response.json({ error: 'A prompt is required.' }, { status: 400 })
+  }
+  const user_input = input.user_input
 
   try {
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          console.log('Starting OpenAI stream', user_input)
-
           const messages = [
             {
               role: 'system',
@@ -40,7 +48,7 @@ export async function POST(request: Request) {
             }
           ] as ChatCompletionMessageParam[]
 
-          const openaiStream = openai.beta.chat.completions.stream({
+          const openaiStream = openai.chat.completions.stream({
             model: MODEL,
             messages,
             temperature: 0,
@@ -59,6 +67,7 @@ export async function POST(request: Request) {
           let isCollectingFunctionArgs = false
 
           for await (const part of openaiStream) {
+            if (!part.choices[0]) continue
             const delta = part.choices[0].delta
             const finishReason = part.choices[0].finish_reason
 
@@ -70,7 +79,7 @@ export async function POST(request: Request) {
               controller.enqueue(`data: ${data}\n\n`)
             }
 
-            if (delta.tool_calls) {
+            if (delta.tool_calls?.length) {
               isCollectingFunctionArgs = true
               if (delta.tool_calls[0].id) {
                 callId = delta.tool_calls[0].id

@@ -15,6 +15,8 @@ This simple demo app showcases how to generate UI dynamically based on a user in
 
 ## How to run
 
+Use Node.js 22 or later for the OpenAI SDK.
+
 1. Clone the repository:
 
    ```bash
