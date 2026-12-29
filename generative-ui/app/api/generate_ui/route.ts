@@ -3,10 +3,17 @@ import { MODEL, SYSTEM_PROMPT } from '@/lib/constants'
 import { generateUITool } from '@/lib/generate-ui-tool'
 
 export async function POST(request: Request) {
-  const { user_input } = await request.json()
-  if (typeof user_input !== 'string' || !user_input.trim()) {
-    return Response.json({ error: 'Enter a prompt.' }, { status: 400 })
+  const input: unknown = await request.json().catch(() => null)
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    !('user_input' in input) ||
+    typeof input.user_input !== 'string' ||
+    !input.user_input.trim()
+  ) {
+    return Response.json({ error: 'A prompt is required.' }, { status: 400 })
   }
+  const user_input = input.user_input
 
   const openai = new OpenAI()
   const stream = await openai.responses.create(
