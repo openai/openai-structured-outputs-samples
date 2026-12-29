@@ -1,43 +1,42 @@
 {
-  "name": "convex",
+  "name": "resume-extraction",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.2"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "class-variance-authority": "^0.7.0",
-    "clsx": "^2.1.1",
-    "fs": "0.0.1-security",
-    "lucide-react": "^0.441.0",
-    "next": "^14.2.23",
-    "openai": "^4.61.0",
-    "partial-json": "^0.1.7",
-    "pdf2json": "^3.1.4",
-    "pdfjs-dist": "^4.10.38",
-    "react": "^18",
-    "react-dom": "^18",
-    "react-dropzone": "^14.2.3",
-    "react-markdown": "^9.0.1",
-    "react-pdf": "^9.1.1",
-    "react-syntax-highlighter": "^15.5.0",
-    "tailwind-merge": "^2.5.2",
-    "tailwindcss-animate": "^1.0.7",
-    "vaul": "^1.0.0",
-    "zod": "^3.23.8"
+    "lucide-react": "^1.95.0",
+    "next": "16.5.3",
+    "openai": "^7.82.1",
+    "pdf2json": "^4.1.1",
+    "pdfjs-dist": "6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-dropzone": "^20.2.3",
+    "react-pdf": "11.1.0",
+    "react-syntax-highlighter": "^16.1.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^20.16.10",
-    "@types/react": "^18.3.10",
-    "@types/react-dom": "^18",
+    "@biomejs/biome": "2.6.11",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/react-syntax-highlighter": "^15.5.13",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "14.2.11",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5.6.2"
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
   }
 }
