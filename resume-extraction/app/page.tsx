@@ -23,6 +23,7 @@ const ResumeExtraction: React.FC = () => {
     const controller = new AbortController()
     activeRequest.current = controller
     setFailed(false)
+    setValues(undefined)
     setFile(selectedFile)
     setLoading(true)
     try {
@@ -40,16 +41,24 @@ const ResumeExtraction: React.FC = () => {
         response.body,
         controller
       )
-      for await (const snapshot of snapshots) setValues(snapshot)
+      for await (const snapshot of snapshots) {
+        if (activeRequest.current !== controller) return
+        setValues(snapshot)
+      }
     } catch {
-      if (!controller.signal.aborted) setFailed(true)
+      // The SDK also aborts its controller when reading the stream fails.
+      if (activeRequest.current === controller) setFailed(true)
     } finally {
-      if (!controller.signal.aborted) setLoading(false)
+      if (activeRequest.current === controller) {
+        activeRequest.current = null
+        setLoading(false)
+      }
     }
   }, [])
 
   const resetResume = () => {
     activeRequest.current?.abort()
+    activeRequest.current = null
     setFile(null)
     setValues(undefined)
     setLoading(false)
