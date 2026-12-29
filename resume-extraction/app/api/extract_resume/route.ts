@@ -1,115 +1,85 @@
-import { EXTRACT_VALUES_PROMPT, MODEL } from '@/lib/constants'
-import { ResumeSchema } from '@/lib/resume'
-import { promises as fs } from 'fs'
 import OpenAI from 'openai'
 import { zodResponseFormat } from 'openai/helpers/zod'
-import PDFParser from 'pdf2json'
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { EXTRACT_VALUES_PROMPT, MODEL } from '@/lib/constants'
+import { ResumeSchema } from '@/lib/resume'
 
-const openai = new OpenAI()
-
-export const runtime = 'nodejs'
-
-function extractValues(resumeText: string): ReadableStream {
-  console.log('Extract values from resume text:', resumeText)
-
-  const stream = openai.beta.chat.completions.stream({
-    model: MODEL,
-    messages: [
-      { role: 'system', content: EXTRACT_VALUES_PROMPT },
-      { role: 'user', content: resumeText }
-    ],
-    response_format: zodResponseFormat(ResumeSchema, 'event')
+async function parsePDF(file: File): Promise<string> {
+  const task = getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    isEvalSupported: false
   })
+  try {
+    const document = await task.promise
+    const pages: string[] = []
+    for (let i = 1; i <= document.numPages; i++) {
+      const page = await document.getPage(i)
+      const { items } = await page.getTextContent()
+      pages.push(
+        items
+          .map(item =>
+            'str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''
+          )
+          .join(' ')
+      )
+      page.cleanup()
+    }
+    return pages.join('\n')
+  } finally {
+    await task.destroy()
+  }
+}
+
+export async function POST(request: Request) {
+  const file = (await request.formData()).get('files')
+  if (!(file instanceof File)) {
+    return Response.json({ error: 'Upload a PDF file.' }, { status: 400 })
+  }
+
+  const resumeText = await parsePDF(file).catch(() => null)
+  if (!resumeText?.trim()) {
+    return Response.json({ error: 'Could not read PDF text.' }, { status: 422 })
+  }
+  const openai = new OpenAI()
+  const stream = openai.chat.completions.stream(
+    {
+      model: MODEL,
+      messages: [
+        { role: 'system', content: EXTRACT_VALUES_PROMPT },
+        { role: 'user', content: resumeText }
+      ],
+      response_format: zodResponseFormat(ResumeSchema, 'resume')
+    },
+    { signal: request.signal }
+  )
 
   const encoder = new TextEncoder()
-
-  const readableStream = new ReadableStream({
+  const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      stream
-        .on('content.delta', ({ parsed }) => {
-          console.log('content.delta parsed:', parsed)
-          // Send the parsed data as JSON
-          controller.enqueue(encoder.encode(JSON.stringify(parsed) + '\n'))
-        })
-        .on('content.done', () => {
-          console.log('content.done')
-          controller.close()
-        })
-        .on('error', error => {
-          console.error('Error in OpenAI stream:', error)
-          controller.error(error)
-        })
+      stream.on('content.delta', ({ parsed }) => {
+        if (parsed)
+          controller.enqueue(encoder.encode(`${JSON.stringify(parsed)}\n`))
+      })
+      // Validate the completed response before closing, including refusals.
+      return stream.finalChatCompletion().then(completion => {
+        const message = completion.choices[0]?.message
+        if (!message?.parsed)
+          throw new Error(message?.refusal || 'No resume returned')
+        controller.enqueue(
+          encoder.encode(`${JSON.stringify(message.parsed)}\n`)
+        )
+        controller.close()
+      })
+    },
+    cancel() {
+      stream.abort()
     }
   })
 
-  return readableStream
-}
-
-async function parsePDF(uploadedFiles: FormDataEntryValue[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (uploadedFiles && uploadedFiles.length > 0) {
-      const uploadedFile = uploadedFiles[0]
-      if (uploadedFile instanceof File) {
-        const tempFilePath = `/tmp/resume.pdf`
-
-        uploadedFile.arrayBuffer().then(arrayBuffer => {
-          const fileBuffer = Buffer.from(arrayBuffer)
-
-          fs.writeFile(tempFilePath, fileBuffer)
-            .then(() => {
-              // Parse the pdf using pdf2json
-              const pdfParser = new (PDFParser as any)(null, 1)
-
-              pdfParser.on('pdfParser_dataError', (errData: any) => {
-                console.log(errData.parserError)
-                reject(errData.parserError)
-              })
-
-              pdfParser.on('pdfParser_dataReady', () => {
-                const rawTextContent = (pdfParser as any).getRawTextContent()
-                resolve(rawTextContent)
-              })
-
-              pdfParser.loadPDF(tempFilePath)
-            })
-            .catch(error => {
-              console.error('Error writing file:', error)
-              reject(error)
-            })
-        })
-      } else {
-        reject(new Error('Uploaded file is not of type File'))
-      }
-    } else {
-      reject(new Error('No files uploaded'))
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'application/x-ndjson',
+      'Cache-Control': 'no-store'
     }
   })
-}
-
-export async function POST(req: Request) {
-  try {
-    const formData = await req.formData()
-    const uploadedFiles = formData.getAll('files')
-    console.log('Received files:', uploadedFiles)
-
-    const resumeText = await parsePDF(uploadedFiles)
-    console.log('Parsed resume text:', resumeText)
-
-    const readableStream = extractValues(resumeText)
-
-    return new Response(readableStream, {
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'Transfer-Encoding': 'chunked'
-      }
-    })
-  } catch (error) {
-    console.error('Error in POST handler:', error)
-    return new Response(
-      JSON.stringify({ error: 'Failed to process the PDF file' }),
-      { status: 500 }
-    )
-  }
 }

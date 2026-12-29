@@ -1,11 +1,10 @@
+import { ChevronRight, Code, X, Zap } from 'lucide-react'
 import React from 'react'
-
-import { FunctionCallItem, Item } from '@/lib/assistant'
-import { getComponent } from '@/lib/components-mapping'
-import { ChevronRight, Code, LoaderCircle, X, Zap } from 'lucide-react'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { coy } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { toolDisplayMap } from '@/config/ui/tool-results'
+import type { FunctionCallItem, Item } from '@/lib/assistant'
+import { getComponent } from '@/lib/components-mapping'
 
 interface FunctionCallProps {
   functionCall: FunctionCallItem
@@ -24,9 +23,9 @@ const ApiCallCell: React.FC<FunctionCallProps> = ({
   return (
     <div className="flex flex-col bg-white rounded-[16px] w-[70%] relative my-3">
       <div>
-        {previousItem.type === 'function_call' ? (
+        {previousItem?.type === 'function_call' ? (
           <div className="absolute -top-16 pt-1.5 z-0 left-5">
-            <div className="w-1 h-14 bg-gray-500 bg-opacity-50"></div>
+            <div className="w-1 h-14 bg-gray-500/50"></div>
           </div>
         ) : null}
 
@@ -41,14 +40,17 @@ const ApiCallCell: React.FC<FunctionCallProps> = ({
                   .join(' ')}
               </span>
             </div>
-            <span
+            <button
+              type="button"
+              aria-label="Toggle tool details"
+              aria-expanded={showDetails}
               className={`mt-0.5 transform text-gray-500 cursor-pointer transition-transform duration-300 ${
                 showDetails ? 'rotate-90' : 'rotate-0'
               }`}
               onClick={toggleShowDetails}
             >
               <ChevronRight size={16} />
-            </span>
+            </button>
           </div>
           {showDetails && (
             <div>
@@ -112,7 +114,10 @@ const ToolCall: React.FC<FunctionCallProps> = ({
         if (functionCall.name === 'generate_ui') {
           return (
             <div className="w-full relative my-2">
-              <div
+              <button
+                type="button"
+                aria-label="Toggle JSON"
+                aria-pressed={showJSON}
                 className="absolute right-2 -top-6 z-10"
                 onClick={toggleShowJSON}
               >
@@ -127,7 +132,7 @@ const ToolCall: React.FC<FunctionCallProps> = ({
                     className="cursor-pointer text-neutral-900 hover:text-neutral-700"
                   />
                 )}
-              </div>
+              </button>
               <div
                 className={`text-xs max-h-[500px] font-mono overflow-x-scroll h-full overflow-y-scroll rounded-xl ${
                   showJSON ? '' : 'hidden'

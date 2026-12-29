@@ -1,8 +1,8 @@
 // Define custom components to replace the default function call UI
 // These will be displayed in the chat when a tool call is triggered
 
-import React from 'react'
 import { CheckCircle } from 'lucide-react'
+import type React from 'react'
 
 const CartAdded: React.FC = () => {
   return (
