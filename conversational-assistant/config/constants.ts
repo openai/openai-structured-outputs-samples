@@ -1,4 +1,4 @@
-export const MODEL = 'gpt-5.2'
+export const MODEL = 'gpt-6.3-astra'
 
 // System prompt for the assistant
 export const SYSTEM_PROMPT = `

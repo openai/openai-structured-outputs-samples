@@ -4,7 +4,7 @@
 
 This repository contains a highly customizable demo app for a Structured Outputs assistant.
 
-The assistant uses Structured Outputs with tools, making reliable workflows possible, including when there are multiple steps.
+The assistant calls strict tools through the Responses API. The browser keeps the conversation history, including encrypted reasoning items, and sends each tool result back with its call ID.
 
 It also showcases how to do generative UI, using Structured Outputs to reliably generate components that will be rendered recursively.
 
@@ -19,17 +19,19 @@ It also showcases how to do generative UI, using Structured Outputs to reliably 
 
 ## How to run
 
+Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model in [`config/constants.ts`](config/constants.ts).
+
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   cd conversational-assistant
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples/conversational-assistant
    ```
 
 2. Install dependencies:
 
    ```bash
-   npm i
+   npm ci
    ```
 
 3. Set up your environment:
@@ -38,7 +40,7 @@ It also showcases how to do generative UI, using Structured Outputs to reliably 
    export OPENAI_API_KEY=your-api-key
    ```
 
-   Or create a `.env` file in the `conversational-assistant` folder containing:
+   Or create a `.env.local` file in the `conversational-assistant` folder containing:
 
    ```bash
    OPENAI_API_KEY=<your-api-key>
@@ -65,7 +67,7 @@ It will then display the list of orders in a carousel, and ask you which order y
 
 2. Choose any order in the list by clicking on the "Select order" button
 
-The assistant will then ask ask what the problem is to file a claim.
+The assistant will then ask what the problem is to file a claim.
 
 3. Tell the assistant that one of the order items is damaged (Ex: "The quantum processor is damaged")
 
@@ -126,3 +128,8 @@ You can also customize in this file the initial message shown in the chat.
 This app uses demo data, defined in `data/demo-data.ts`. The corresponding data types are defined in `data/types.ts`.
 
 Feel free to remove these files to fetch the data from your own source.
+
+## Development
+
+Run `npm run check` to check formatting, imports and lint rules with Biome.
+Use `npm run format` to format files, `npm run typecheck` to check TypeScript and `npm run build` to build the production app.

@@ -1,12 +1,12 @@
 'use client'
-import React from 'react'
-import Chat from './chat'
+import type { ResponseInputItem } from 'openai/resources/responses/responses'
+import type React from 'react'
+import { type Item, processMessages } from '@/lib/assistant'
 import useConversationStore from '@/stores/useConversationStore'
-import { Item, processMessages } from '@/lib/assistant'
-import { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
+import Chat from './chat'
 
 const Assistant: React.FC = () => {
-  const { chatMessages, addConversationItem, addChatMessage } =
+  const { chatMessages, addConversationItem, updateChatMessage } =
     useConversationStore()
 
   const handleSendMessage = async (message: string) => {
@@ -14,17 +14,18 @@ const Assistant: React.FC = () => {
 
     const userItem: Item = {
       type: 'message',
+      id: crypto.randomUUID(),
       role: 'user',
       content: message.trim()
     }
-    const userMessage: ChatCompletionMessageParam = {
+    const userMessage: ResponseInputItem = {
       role: 'user',
       content: message.trim()
     }
 
     try {
       addConversationItem(userMessage)
-      addChatMessage(userItem)
+      updateChatMessage(userItem)
 
       await processMessages()
     } catch (error) {

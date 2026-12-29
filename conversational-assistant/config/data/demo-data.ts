@@ -1,6 +1,6 @@
 // Placeholder demo data - used in the API routes
 
-import { Order, Product, ProductDetails } from './types'
+import type { Order, Product, ProductDetails } from './types'
 
 export const products: Product[] = [
   {
