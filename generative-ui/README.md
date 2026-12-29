@@ -8,24 +8,25 @@ This simple demo app showcases how to generate UI dynamically based on a user in
 
 ## Features
 
-- Multi-turn conversation handling
-- Automatic tool execution
-- Streaming responses and function calls
-- Streaming generative UI
+- The Responses API calls the strict `generate_ui` tool for each prompt.
+- The browser renders components as their arguments stream in.
+- The JSON view shows the arguments behind each result.
 
 ## How to run
+
+Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model in [`lib/constants.ts`](lib/constants.ts).
 
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   cd generative-ui
+   git clone https://github.com/openai/openai-structured-outputs-samples.git
+   cd openai-structured-outputs-samples/generative-ui
    ```
 
 2. Install dependencies:
 
    ```bash
-   npm i
+   npm ci
    ```
 
 3. Set up your environment:
@@ -34,7 +35,7 @@ This simple demo app showcases how to generate UI dynamically based on a user in
    export OPENAI_API_KEY=your-api-key
    ```
 
-   Or create a `.env` file in the `generative-ui` folder containing:
+   Or create a `.env.local` file in the `generative-ui` folder containing:
 
    ```bash
    OPENAI_API_KEY=<your-api-key>
@@ -59,4 +60,11 @@ To see the arguments for the `generate_ui` tool, you can toggle the JSON view by
 
 This demo app can be easily customized by modifying the components and their parameters used by the `generate_ui` tool.
 
-Update the `components-definition.ts` file to add or remove components, and make sure you update the `components.tsx` file so that each component definition maps to a React component.
+Define the schema for each component in [`lib/components-definition.ts`](lib/components-definition.ts) and map it to a React component in [`lib/components.tsx`](lib/components.tsx). Handle missing fields while a component is still streaming.
+
+If the model needs additional Tailwind utility classes, add them to the `@source inline` directives in [`app/globals.css`](app/globals.css).
+
+## Development
+
+Run `npm run check` to check formatting, imports and lint rules with Biome.
+Use `npm run format` to format files, `npm run typecheck` to check TypeScript and `npm run build` to build the production app.

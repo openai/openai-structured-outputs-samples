@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 
 interface ChatProps {
   onSendMessage: (message: string) => void
@@ -40,6 +41,8 @@ const Chat: React.FC<ChatProps> = ({ onSendMessage, suggestion }) => {
           />
         </div>
         <button
+          type="button"
+          aria-label="Send message"
           disabled={!inputMessageText}
           data-testid="send-button"
           className="flex size-8 items-center justify-center rounded-full bg-black text-white transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:outline-black disabled:bg-[#D7D7D7] disabled:text-[#f4f4f4] disabled:hover:opacity-100"
@@ -49,6 +52,7 @@ const Chat: React.FC<ChatProps> = ({ onSendMessage, suggestion }) => {
           }}
         >
           <svg
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             width="20"
             height="20"
