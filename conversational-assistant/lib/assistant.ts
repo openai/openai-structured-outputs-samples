@@ -1,240 +1,124 @@
-import { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
-import { SYSTEM_PROMPT } from '@/config/constants'
+import { Stream } from 'openai/core/streaming'
+import type {
+  ResponseInput,
+  ResponseStreamEvent
+} from 'openai/resources/responses/responses'
 import { parse } from 'partial-json'
+import type { UIComponent } from '@/lib/components-mapping'
 import { handleTool } from '@/lib/tools/tools-handling'
 import useConversationStore from '@/stores/useConversationStore'
 
 export interface MessageItem {
   type: 'message'
-  role: 'user' | 'assistant' | 'system'
+  id: string
+  role: 'user' | 'assistant'
   content: string
 }
 
 export interface FunctionCallItem {
   type: 'function_call'
-  status: 'in_progress' | 'completed' | 'failed'
   id: string
   name: string
-  arguments: string
-  parsedArguments: any
-  output: string | null
+  parsedArguments: { component?: UIComponent }
+  output?: string
 }
 
 export type Item = MessageItem | FunctionCallItem
 
-export const handleTurn = async (
-  messages: ChatCompletionMessageParam[],
-  onMessage: (data: any) => void
-) => {
-  console.log('Handle turn', messages)
-  try {
-    const response = await fetch('/api/turn_response', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ messages })
-    })
+async function handleTurn(input: ResponseInput) {
+  const response = await fetch('/api/turn_response', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input })
+  })
+  if (!response.ok || !response.body) throw new Error('Failed to start a turn')
 
-    if (!response.ok) {
-      console.error(`Error: ${response.statusText}`)
-    }
+  const events = Stream.fromReadableStream<ResponseStreamEvent>(
+    response.body,
+    new AbortController()
+  )
+  const { updateChatMessage } = useConversationStore.getState()
+  let message = ''
+  let args = ''
+  let call: FunctionCallItem | undefined
 
-    const reader = response.body!.getReader()
-    const decoder = new TextDecoder()
-    let done = false
-    let buffer = ''
-
-    while (!done) {
-      const { value, done: doneReading } = await reader.read()
-      done = doneReading
-      const chunkValue = decoder.decode(value)
-      buffer += chunkValue
-
-      const lines = buffer.split('\n\n')
-      buffer = lines.pop() || ''
-
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const dataStr = line.slice(6)
-          if (dataStr === '[DONE]') {
-            done = true
-            break
+  for await (const event of events) {
+    switch (event.type) {
+      case 'response.output_item.added':
+        if (event.item.type === 'message') message = ''
+        if (event.item.type === 'function_call') {
+          args = event.item.arguments
+          call = {
+            type: 'function_call',
+            id: event.item.call_id,
+            name: event.item.name,
+            parsedArguments: {}
           }
-          const data = JSON.parse(dataStr)
-          onMessage(data)
+          updateChatMessage(call)
         }
-      }
+        break
+      case 'response.output_text.delta':
+      case 'response.refusal.delta':
+        message += event.delta
+        updateChatMessage({
+          type: 'message',
+          id: event.item_id,
+          role: 'assistant',
+          content: message
+        })
+        break
+      case 'response.function_call_arguments.delta':
+        args += event.delta
+        if (call && args.trim())
+          updateChatMessage({ ...call, parsedArguments: parse(args) })
+        break
+      case 'response.completed':
+        return event.response.output
+      case 'response.failed':
+      case 'response.incomplete':
+      case 'error':
+        throw new Error('Assistant response failed')
     }
-
-    // Handle any remaining data in buffer
-    if (buffer && buffer.startsWith('data: ')) {
-      const dataStr = buffer.slice(6)
-      if (dataStr !== '[DONE]') {
-        const data = JSON.parse(dataStr)
-        onMessage(data)
-      }
-    }
-  } catch (error) {
-    console.error('Error handling turn:', error)
   }
+  throw new Error('Assistant stream ended before completion')
 }
 
-export const processMessages = async () => {
-  const {
-    chatMessages,
-    conversationItems,
-    setChatMessages,
-    setConversationItems
-  } = useConversationStore.getState()
+export async function processMessages() {
+  const { conversationItems, setConversationItems, updateChatMessage } =
+    useConversationStore.getState()
+  const input = [...conversationItems]
 
-  const allConversationItems: ChatCompletionMessageParam[] = [
-    {
-      role: 'system',
-      content: SYSTEM_PROMPT
-    },
-    ...conversationItems
-  ]
-
-  let assistantMessageContent = ''
-  let functionArguments = ''
-
-  await handleTurn(allConversationItems, async ({ event, data }) => {
-    // Handle message from the assistant
-    if (event === 'assistant_delta') {
-      assistantMessageContent += data.content || ''
-
-      // Update chat messages
-      const lastItemIndex = chatMessages.length - 1
+  // Each turn can request one function. Only execute completed arguments.
+  while (true) {
+    const output = await handleTurn(input)
+    for (const item of output) {
       if (
-        chatMessages[lastItemIndex] &&
-        chatMessages[lastItemIndex].type === 'message' &&
-        chatMessages[lastItemIndex].role === 'assistant'
+        item.type === 'message' ||
+        item.type === 'reasoning' ||
+        item.type === 'function_call'
       ) {
-        chatMessages[lastItemIndex].content = assistantMessageContent
-      } else {
-        chatMessages.push({
-          type: 'message',
-          role: 'assistant',
-          content: assistantMessageContent
-        })
+        input.push(item)
       }
-      setChatMessages([...chatMessages])
-
-      // Update conversation items
-      const lastMessageIndex = conversationItems.length - 1
-      if (
-        conversationItems[lastMessageIndex] &&
-        conversationItems[lastMessageIndex].role === 'assistant'
-      ) {
-        conversationItems[lastMessageIndex].content = assistantMessageContent
-      } else {
-        conversationItems.push({
-          role: 'assistant',
-          content: assistantMessageContent
-        })
-      }
-      setConversationItems([...conversationItems])
-    }
-    // Handle streaming tool call
-    else if (event === 'function_arguments_delta') {
-      functionArguments += data.arguments || ''
-      let parsedFunctionArguments = {}
-      if (functionArguments.length > 0) {
-        parsedFunctionArguments = parse(functionArguments)
-      }
-
-      // Update chat messages
-      const lastItemIndex = chatMessages.length - 1
-      if (
-        chatMessages[lastItemIndex] &&
-        chatMessages[lastItemIndex].type === 'function_call' &&
-        chatMessages[lastItemIndex].id === data.callId
-      ) {
-        chatMessages[lastItemIndex].arguments = functionArguments
-        chatMessages[lastItemIndex].parsedArguments = parsedFunctionArguments
-      } else {
-        chatMessages.push({
-          type: 'function_call',
-          status: 'in_progress',
-          id: data.callId,
-          name: data.name,
-          arguments: functionArguments,
-          parsedArguments: parsedFunctionArguments,
-          output: null
-        })
-      }
-      setChatMessages([...chatMessages])
-
-      // Update conversation items
-      const lastMessageIndex = conversationItems.length - 1
-      if (
-        conversationItems[lastMessageIndex] &&
-        conversationItems[lastMessageIndex].role === 'assistant'
-      ) {
-        if (conversationItems[lastMessageIndex].tool_calls) {
-          conversationItems[lastMessageIndex].tool_calls[0].function.arguments =
-            functionArguments
-        } else {
-          conversationItems[lastMessageIndex].tool_calls = [
-            {
-              id: data.callId,
-              type: 'function',
-              function: {
-                arguments: functionArguments,
-                name: data.name
-              }
-            }
-          ]
-        }
-      } else {
-        conversationItems.push({
-          role: 'assistant',
-          tool_calls: [
-            {
-              id: data.callId,
-              type: 'function',
-              function: {
-                arguments: functionArguments,
-                name: data.name
-              }
-            }
-          ]
-        })
-      }
-      setConversationItems([...conversationItems])
     }
 
-    // Handle tool call execution
-    else if (event === 'function_arguments_done') {
-      // Get tool call result
-      const toolCallResult = await handleTool(
-        data.name,
-        parse(functionArguments)
-      )
-
-      // Update chat messages
-      const lastItemIndex = chatMessages.length - 1
-      if (
-        chatMessages[lastItemIndex] &&
-        chatMessages[lastItemIndex].type === 'function_call'
-      ) {
-        chatMessages[lastItemIndex].status = 'completed'
-        chatMessages[lastItemIndex].output = JSON.stringify(toolCallResult)
-      }
-
-      setChatMessages([...chatMessages])
-
-      // Update conversation items
-      conversationItems.push({
-        role: 'tool',
-        tool_call_id: data.callId,
-        content: JSON.stringify(toolCallResult)
-      })
-
-      setConversationItems([...conversationItems])
-
-      await processMessages()
+    const call = output.find(item => item.type === 'function_call')
+    if (!call) {
+      setConversationItems(input)
+      return
     }
-  })
+    const result = JSON.stringify(await handleTool(call.name, call.arguments))
+    updateChatMessage({
+      type: 'function_call',
+      id: call.call_id,
+      name: call.name,
+      parsedArguments: JSON.parse(call.arguments),
+      output: result
+    })
+    input.push({
+      type: 'function_call_output',
+      call_id: call.call_id,
+      output: result
+    })
+    setConversationItems([...input])
+  }
 }

@@ -1,33 +1,38 @@
+import type { ResponseInputItem } from 'openai/resources/responses/responses'
 import { create } from 'zustand'
-import { Item } from '@/lib/assistant'
-import { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
 import { INITIAL_MESSAGE } from '@/config/constants'
+import type { Item } from '@/lib/assistant'
 
 interface ConversationState {
   // Items displayed in the chat
   chatMessages: Item[]
-  // Items sent to the Chat Completions API
-  conversationItems: ChatCompletionMessageParam[]
+  // Items sent to the Responses API
+  conversationItems: ResponseInputItem[]
 
-  setChatMessages: (items: Item[]) => void
-  setConversationItems: (messages: ChatCompletionMessageParam[]) => void
-  addChatMessage: (item: Item) => void
-  addConversationItem: (message: ChatCompletionMessageParam) => void
+  setConversationItems: (messages: ResponseInputItem[]) => void
+  updateChatMessage: (item: Item) => void
+  addConversationItem: (message: ResponseInputItem) => void
 }
 
-const useConversationStore = create<ConversationState>((set, get) => ({
+const useConversationStore = create<ConversationState>(set => ({
   chatMessages: [
     {
       type: 'message',
+      id: 'welcome',
       role: 'assistant',
       content: INITIAL_MESSAGE
     }
   ],
   conversationItems: [],
-  setChatMessages: items => set({ chatMessages: items }),
   setConversationItems: messages => set({ conversationItems: messages }),
-  addChatMessage: item =>
-    set(state => ({ chatMessages: [...state.chatMessages, item] })),
+  updateChatMessage: item =>
+    set(({ chatMessages }) => {
+      const index = chatMessages.findIndex(message => message.id === item.id)
+      if (index === -1) return { chatMessages: [...chatMessages, item] }
+      const updated = [...chatMessages]
+      updated[index] = item
+      return { chatMessages: updated }
+    }),
   addConversationItem: message =>
     set(state => ({ conversationItems: [...state.conversationItems, message] }))
 }))
