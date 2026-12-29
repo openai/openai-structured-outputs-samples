@@ -44,14 +44,14 @@ export const get_orders = async () => {
 
 export const create_return = ({
   orderId,
-  items
+  return_items
 }: {
   orderId: string
-  items: any
+  return_items: { productId: string; quantity: number }[]
 }) => {
   return {
     message: `Successfully created return for order ${orderId} with items: ${JSON.stringify(
-      items
+      return_items
     )}`
   }
 }
@@ -70,7 +70,11 @@ export const file_claim = ({
   }
 }
 
-export const add_to_cart = ({ items }: { items: any }) => {
+export const add_to_cart = ({
+  items
+}: {
+  items: { productId: string; quantity: number }[]
+}) => {
   return {
     message: `Added these items to cart: ${JSON.stringify(items)}`
   }

@@ -1,18 +1,10 @@
-import { functionsMap } from '../../config/functions'
+import { functionsMap } from '@/config/functions'
 
-type ToolName = keyof typeof functionsMap
-
-export const handleTool = async (
-  toolName: ToolName | 'generate_ui',
-  parameters: any
-) => {
-  console.log('Handle tool', toolName, parameters)
-  if (toolName === 'generate_ui') {
-    const { component } = parameters
-    return { component }
-  } else if (functionsMap[toolName]) {
-    return await functionsMap[toolName](parameters)
-  } else {
-    throw new Error(`Unknown tool: ${toolName}`)
-  }
+export async function handleTool(name: string, args: string) {
+  // The Responses API has validated these arguments against the strict tool schema.
+  if (name === 'generate_ui') return JSON.parse(args)
+  if (!Object.hasOwn(functionsMap, name))
+    throw new Error(`Unknown tool: ${name}`)
+  const run = functionsMap[name as keyof typeof functionsMap]
+  return run(JSON.parse(args))
 }

@@ -1,9 +1,9 @@
 'use client'
 
-import { Item } from '@/lib/assistant'
 import React, { useEffect, useRef, useState } from 'react'
-import ToolCall from './tool-call'
+import type { Item } from '@/lib/assistant'
 import Message from './message'
+import ToolCall from './tool-call'
 
 interface ChatProps {
   items: Item[]
@@ -14,12 +14,9 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
   const itemsEndRef = useRef<HTMLDivElement>(null)
   const [inputMessageText, setinputMessageText] = useState<string>('')
 
-  const scrollToBottom = () => {
-    itemsEndRef.current?.scrollIntoView({ behavior: 'instant' })
-  }
-
   useEffect(() => {
-    scrollToBottom()
+    if (items.length)
+      itemsEndRef.current?.scrollIntoView({ behavior: 'instant' })
   }, [items])
 
   return (
@@ -28,7 +25,7 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
         <div className="h-[90vh] overflow-y-scroll px-10">
           <div className="space-y-1 pt-4 ">
             {items.map((item, index) => (
-              <React.Fragment key={index}>
+              <React.Fragment key={item.id}>
                 {item.type === 'function_call' ? (
                   <ToolCall
                     functionCall={item}
@@ -67,6 +64,8 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
                     />
                   </div>
                   <button
+                    type="button"
+                    aria-label="Send message"
                     disabled={!inputMessageText}
                     data-testid="send-button"
                     className="flex size-8 items-center justify-center rounded-full bg-black text-white transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:outline-black disabled:bg-[#D7D7D7] disabled:text-[#f4f4f4] disabled:hover:opacity-100"
@@ -76,6 +75,7 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
                     }}
                   >
                     <svg
+                      aria-hidden="true"
                       xmlns="http://www.w3.org/2000/svg"
                       width="32"
                       height="32"
