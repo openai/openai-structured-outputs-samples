@@ -80,6 +80,18 @@ You can use this as a starting point to build an assistant with reliable workflo
 
 You are welcome to open issues or submit PRs to improve this app, however, please note that we may not review all suggestions.
 
+Every pull request runs [CI](.github/workflows/ci.yml) for all three apps. To run the same checks locally, use Node.js 24 in any sample directory. The tests use simulated API responses and require no OpenAI API key.
+
+```bash
+npm ci --ignore-scripts
+npm run check -- --error-on-warnings
+npm test
+npm run typecheck
+npm run build
+```
+
+Biome checks lint rules, import order, and formatting without writing files. Use `npm run format` to apply formatting fixes locally.
+
 ## License
 
 This project is licensed under the MIT License. See the LICENSE file for details.
