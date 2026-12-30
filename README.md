@@ -80,6 +80,22 @@ You can use this as a starting point to build an assistant with reliable workflo
 
 You are welcome to open issues or submit PRs to improve this app, however, please note that we may not review all suggestions.
 
+### Streaming regression tests
+
+The [Playwright tests](tests/streaming.spec.js) feed each app a mock response one byte at a time. They check that accented text, CJK characters and emoji render correctly both during streaming and after the final update. No API key is needed.
+
+With Node.js 24 LTS, run these commands from the repository root. Playwright builds and serves the three apps on local ports 3101–3103.
+
+```sh
+npm ci --prefix generative-ui
+npm ci --prefix conversational-assistant
+npm ci --prefix resume-extraction
+cd tests
+npm ci
+npx playwright install chromium --only-shell
+npm test
+```
+
 ## License
 
 This project is licensed under the MIT License. See the LICENSE file for details.
