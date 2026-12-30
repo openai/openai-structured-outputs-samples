@@ -18,7 +18,7 @@ As an example, the app extracts key details from PDF resumes.
 
 Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna). You can change the model in [`lib/constants.ts`](lib/constants.ts).
 
-1. Clone the repository:
+1. If you already have a checkout, run `cd ./resume-extraction` from the repository root and continue at step 2. Otherwise, run both commands below.
 
    ```bash
    git clone https://github.com/openai/openai-structured-outputs-samples.git &&

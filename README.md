@@ -32,6 +32,8 @@ Each app demonstrates practical ways to leverage this feature to build applicati
 
 2. **Clone the Repository:**
 
+   If you already have a checkout, enter its root directory (typically `cd ./openai-structured-outputs-samples`) and skip to step 3.
+
    ```bash
    git clone https://github.com/openai/openai-structured-outputs-samples.git &&
      cd ./openai-structured-outputs-samples
