@@ -64,7 +64,6 @@ Define the schema for each component in [`lib/components-definition.ts`](lib/com
 
 If the model needs additional Tailwind utility classes, add them to the `@source inline` directives in [`app/globals.css`](app/globals.css).
 
-## Development
+---
 
-Run `npm run check` to check formatting, imports and lint rules with Biome.
-Use `npm run format` to format files, `npm run typecheck` to check TypeScript and `npm run build` to build the production app.
+[Maintainer guide](../CONTRIBUTING.md)

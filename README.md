@@ -1,101 +1,71 @@
-# Structured Outputs Sample Apps
+# Structured Outputs sample apps
 
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![NextJS](https://img.shields.io/badge/Built_with-NextJS-blue)
+![Next.js](https://img.shields.io/badge/Built_with-Next.js-blue)
 ![OpenAI API](https://img.shields.io/badge/Powered_by-OpenAI_API-orange)
 
-Structured Outputs is an OpenAI API feature that ensures responses and tool calls adhere to a defined JSON schema.
-This makes building with our models more reliable, bridging the gap between unpredictable model outputs and deterministic workflows.
+[Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) lets you specify a JSON schema for the data a model returns. These Next.js apps show two ways to use a schema.
 
-This repository contains a collection of sample apps showcasing the use of [Structured Outputs](https://platform.openai.com/docs/guides/structured-outputs).
+- Use a **response format** when you want the model to return data your app can display, such as a list of skills from a resume.
+- Use **strict function calling** when you want the model to supply arguments to a function your app runs, such as a product lookup.
 
-Each app demonstrates practical ways to leverage this feature to build applications with NextJS.
+## Choose a sample
 
----
+Each sample has its own setup instructions. You'll need Node.js 24 LTS and an [OpenAI API key](https://developers.openai.com/api/docs/quickstart).
 
-## Table of Contents
+| Sample | What you'll learn |
+| --- | --- |
+| [Resume Extraction](resume-extraction/README.md#how-to-run) | Define a response schema with Zod and display fields as they arrive. |
+| [Generative UI](generative-ui/README.md#how-to-run) | Turn tool arguments into React components. |
+| [Conversational Assistant](conversational-assistant/README.md#how-to-run) | Run a tool and send its result back to the model across multiple turns. |
 
-1. [How to Use](#how-to-use)
-2. [Sample Apps](#sample-apps)
-3. [Resources](#resources)
-4. [Contributing](#contributing)
-5. [License](#license)
+## Resume Extraction
 
----
+Choose **use the example** to try the [sample PDF](resume-extraction/public/example_resume.pdf). Open the JSON view with the **{}** button and compare the result with the [resume schema](resume-extraction/lib/resume.ts).
 
-## How to use
+The name can appear before the work history. The [UI](resume-extraction/components/extracted-values.tsx) displays partial results while the response streams in. The completed response must include both fields, even if the work history is an empty list.
 
-1. **Set Up the OpenAI API:**
+![Resume Extraction demo](resume-extraction/public/screenshot.jpg)
 
-   - If you're new to the OpenAI API, [sign up for an account](https://platform.openai.com/signup).
-   - Follow the [Quickstart](https://platform.openai.com/docs/quickstart) to retrieve your API key.
+## Generative UI
 
-2. **Clone the Repository:**
+Try “Show a bar chart of books read in May (3), June (5) and July (2).” Open the JSON view to inspect the arguments to the [`generate_ui` tool](generative-ui/lib/generate-ui-tool.ts). Here’s one way the model can describe the chart and its title.
 
-   ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
-   ```
-
-3. **Try a sample App:**
-
-   - Navigate to the sample app you want to try (`cd /<app_folder>`)
-   - Refer to the README of the app to run it locally.
-
-4. **Make it your own**
-
-   Explore the code, update it, and use it in your own projects or as a starting point!
-
-## Sample Apps
-
-There are three sample apps in this repository:
-
-### [Resume Extraction](resume-extraction/README.md)
-
-This app is a simple example of how to use Structured Outputs in model responses to display information in a structured format.
-
-![Resume Extraction Demo](./resume-extraction/public/screenshot.jpg)
-
-### [Generative UI](generative-ui/README.md)
-
-This app focuses on generating UI components on the fly with Structured Outputs.
-
-![Generative UI Demo](./generative-ui/public/screenshot.jpg)
-
-### [Conversational Assistant](conversational-assistant/README.md)
-
-This app is a more complex example that combines multi-turn conversations, tool calling and generative UI.
-You can use this as a starting point to build an assistant with reliable workflows.
-
-![Conversational Assistant Demo](./conversational-assistant/public/screenshot.jpg)
-
-## Resources
-
-- To learn more about Structured Outputs, refer to the [Structured Outputs documentation](https://platform.openai.com/docs/guides/structured-outputs).
-
-- To learn about Function Calling, refer to the [Function Calling documentation](https://platform.openai.com/docs/guides/function-calling).
-
-- Try the [Introduction to Structured Outputs](https://cookbook.openai.com/examples/structured_outputs_intro) cookbook to get hands-on and run code snippets in Python.
-
-## Contributing
-
-You are welcome to open issues or submit PRs to improve this app, however, please note that we may not review all suggestions.
-
-### Streaming regression tests
-
-The [Playwright tests](tests/streaming.spec.js) feed each app a mock response one byte at a time. They check that accented text, CJK characters and emoji render correctly both during streaming and after the final update. No API key is needed.
-
-With Node.js 24 LTS, run these commands from the repository root. Playwright builds and serves the three apps on local ports 3101–3103.
-
-```sh
-npm ci --prefix generative-ui
-npm ci --prefix conversational-assistant
-npm ci --prefix resume-extraction
-cd tests
-npm ci
-npx playwright install chromium --only-shell
-npm test
+```json
+{
+  "component": {
+    "name": "card",
+    "children": [
+      { "name": "header", "content": "Books read by month" },
+      {
+        "name": "bar_chart",
+        "columns": [
+          { "label": "May", "value": "3" },
+          { "label": "June", "value": "5" },
+          { "label": "July", "value": "2" }
+        ]
+      }
+    ]
+  }
+}
 ```
 
-## License
+The [component map](generative-ui/lib/components.tsx) pairs each `name` with a React component. The card renders its children in order, so the heading appears above the chart. Try asking for a table instead and compare the two sets of arguments.
 
-This project is licensed under the MIT License. See the LICENSE file for details.
+![Generative UI demo](generative-ui/public/screenshot.jpg)
+
+## Conversational Assistant
+
+Ask “Which products do you have in store?” Then ask “Can you compare their prices in a table?”
+
+The assistant can call [`get_products`](conversational-assistant/config/tools-list.ts) to fetch sample data. The [conversation loop](conversational-assistant/lib/assistant.ts) waits for the tool arguments to finish streaming, runs the function and sends the result back with the same call ID. The model can then use those prices to generate a table.
+
+![Conversational Assistant demo](conversational-assistant/public/screenshot.jpg)
+
+## Learn more
+
+- [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs)
+- [Function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+- [Introduction to Structured Outputs in Python](https://developers.openai.com/cookbook/examples/structured_outputs_intro)
+
+[Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)

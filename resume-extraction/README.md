@@ -61,9 +61,6 @@ You can then see the extracted fields stream in the UI. To see the full JSON res
 
 Edit [`lib/resume.ts`](lib/resume.ts) to change the Zod schema. Every field is required in the final response. The prompt asks for empty strings or arrays when information is missing. The UI also accepts partial snapshots while the Chat Completions stream is in progress.
 
-Keep `pdfjs-dist` at the exact version required by `react-pdf` so the local PDF worker matches the viewer.
+---
 
-## Development
-
-Run `npm run check` to check formatting, imports and lint rules with Biome.
-Use `npm run format` to format files, `npm run typecheck` to check TypeScript and `npm run build` to build the production app.
+[Maintainer guide](../CONTRIBUTING.md)
