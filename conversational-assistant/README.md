@@ -21,11 +21,11 @@ It also showcases how to do generative UI, using Structured Outputs to reliably 
 
 Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model in [`config/constants.ts`](config/constants.ts).
 
-1. Clone the repository:
+1. If you already have a checkout, run `cd ./conversational-assistant` from the repository root and continue at step 2. Otherwise, run both commands below.
 
    ```bash
-   git clone https://github.com/openai/openai-structured-outputs-samples.git
-   cd openai-structured-outputs-samples/conversational-assistant
+   git clone https://github.com/openai/openai-structured-outputs-samples.git &&
+     cd ./openai-structured-outputs-samples/conversational-assistant
    ```
 
 2. Install dependencies:
@@ -65,7 +65,7 @@ The assistant will call the `get_orders` tool to fetch the list of orders.
 
 It will then display the list of orders in a carousel, and ask you which order you want to return.
 
-2. Choose any order in the list by clicking on the "Select order" button
+2. Choose order `CX2312` by clicking on the "Select order" button
 
 The assistant will then ask what the problem is to file a claim.
 
@@ -97,7 +97,7 @@ The assistant will call the `add_to_cart` tool to add the product to the cart an
 
 ## Customization
 
-This demo app can be easily customized by modifying the files located in the `config` directory, as well as the API routes (you shouldn't need to update the `/turn_response` route).
+This demo app can be easily customized by modifying the files located in the `config` directory, as well as the API routes (you shouldn't need to update the `/api/turn_response` route).
 
 Here are the customization options:
 

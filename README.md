@@ -32,14 +32,17 @@ Each app demonstrates practical ways to leverage this feature to build applicati
 
 2. **Clone the Repository:**
 
+   If you already have a checkout, enter its root directory (typically `cd ./openai-structured-outputs-samples`) and skip to step 3.
+
    ```bash
-   git clone https://github.com/openai/structured-outputs-samples.git
+   git clone https://github.com/openai/openai-structured-outputs-samples.git &&
+     cd ./openai-structured-outputs-samples
    ```
 
 3. **Try a sample App:**
 
-   - Navigate to the sample app you want to try (`cd /<app_folder>`)
-   - Refer to the README of the app to run it locally.
+   - Navigate to the sample app you want to try (for example, `cd ./generative-ui`).
+   - Check the prerequisites in the app’s README, then continue at step 2 (Install dependencies).
 
 4. **Make it your own**
 
