@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { MODEL, SYSTEM_PROMPT } from '@/config/constants'
+import { MODEL, REASONING_EFFORT, SYSTEM_PROMPT } from '@/config/constants'
 import { tools } from '@/lib/tools/tools'
 
 export async function POST(request: Request) {
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   const stream = await openai.responses.create(
     {
       model: MODEL,
+      reasoning: { effort: REASONING_EFFORT },
       instructions: SYSTEM_PROMPT,
       input,
       tools,

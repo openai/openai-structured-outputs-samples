@@ -61,7 +61,12 @@ test('streams partial arguments and renders the completed nested component', asy
   const updates: GenerateUIArguments[] = []
   await handleMessage(prompt, update => updates.push(update))
   const [url, init] = fetch.mock.calls[1].arguments
-  const request = await new Request(url, init).json()
+  const apiRequest = new Request(url, init)
+  assert.equal(new URL(apiRequest.url).pathname, '/v1/responses')
+  const request = await apiRequest.json()
+  assert.equal(request.model, 'gpt-6.3-astra')
+  assert.equal(request.reasoning.effort, 'medium')
+  assert.equal(request.stream, true)
   assert.equal(request.input, prompt)
   assert.equal(request.parallel_tool_calls, false)
   assert.equal(request.store, false)

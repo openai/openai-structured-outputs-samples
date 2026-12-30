@@ -1,7 +1,8 @@
 import OpenAI from 'openai'
-import { zodResponseFormat } from 'openai/helpers/zod'
+import { zodTextFormat } from 'openai/helpers/zod'
+import { parse } from 'partial-json'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { EXTRACT_VALUES_PROMPT, MODEL } from '@/lib/constants'
+import { EXTRACT_VALUES_PROMPT, MODEL, REASONING_EFFORT } from '@/lib/constants'
 import {
   ResumeSchema,
   type ResumeSnapshot,
@@ -44,37 +45,49 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Could not read PDF text.' }, { status: 422 })
   }
   const openai = new OpenAI()
-  const stream = openai.chat.completions.stream(
+  const stream = openai.responses.stream(
     {
       model: MODEL,
-      messages: [
-        { role: 'system', content: EXTRACT_VALUES_PROMPT },
-        { role: 'user', content: resumeText }
-      ],
-      response_format: zodResponseFormat(ResumeSchema, 'resume')
+      reasoning: { effort: REASONING_EFFORT },
+      instructions: EXTRACT_VALUES_PROMPT,
+      input: resumeText,
+      text: { format: zodTextFormat(ResumeSchema, 'resume') },
+      store: false
     },
     { signal: request.signal }
   )
 
   const encoder = new TextEncoder()
   const body = new ReadableStream<Uint8Array>({
-    start(controller) {
+    async start(controller) {
       const send = (values: ResumeValues, completed?: boolean) => {
         // Overwrite any model-supplied marker, even on partial snapshots.
         const snapshot: ResumeSnapshot = { ...values, completed }
         controller.enqueue(encoder.encode(`${JSON.stringify(snapshot)}\n`))
       }
-      stream.on('content.delta', ({ parsed }) => {
-        if (parsed) send(parsed)
+
+      // The SDK supplies accumulated text. Only previews may be partial JSON.
+      stream.on('response.output_text.delta', ({ snapshot }) => {
+        if (snapshot.trimStart().startsWith('{')) send(parse(snapshot))
       })
-      // Validate the completed response before closing, including refusals.
-      return stream.finalChatCompletion().then(completion => {
-        const message = completion.choices[0]?.message
-        if (!message?.parsed)
-          throw new Error(message?.refusal || 'No resume returned')
-        send(message.parsed, true)
-        controller.close()
-      })
+
+      const response = await stream.finalResponse()
+      if (response.status !== 'completed') {
+        throw new Error(
+          response.error?.message ??
+            response.incomplete_details?.reason ??
+            'Resume stream ended before completion'
+        )
+      }
+      for (const item of response.output) {
+        if (item.type !== 'message') continue
+        const refusal = item.content.find(part => part.type === 'refusal')
+        if (refusal) throw new Error(refusal.refusal)
+      }
+      // zodTextFormat validates the final answer against ResumeSchema.
+      if (!response.output_parsed) throw new Error('No resume returned')
+      send(response.output_parsed, true)
+      controller.close()
     },
     cancel() {
       stream.abort()

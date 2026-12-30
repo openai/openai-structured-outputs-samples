@@ -1,6 +1,6 @@
 // List of components that will be used by the generate_ui tool
 // Define recursive components using the $ref property
-// More information on supported schemas: https://platform.openai.com/docs/guides/structured-outputs#supported-schemas
+// More information on supported schemas: https://developers.openai.com/api/docs/guides/structured-outputs#supported-schemas
 
 export const components = [
   {

@@ -1,4 +1,5 @@
-export const MODEL = 'gpt-6.3-astra'
+export const MODEL = 'gpt-6.2-sol'
+export const REASONING_EFFORT = 'medium'
 
 // System prompt for the assistant
 export const SYSTEM_PROMPT = `

@@ -6,16 +6,18 @@
 
 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) lets you specify a JSON schema for the data a model returns. These Next.js apps show two ways to use a schema.
 
-- Use a **response format** when you want the model to return data your app can display, such as a list of skills from a resume.
+- Use a **response format** (`text.format`) when you want the model to return data your app can display, such as a list of skills from a resume.
 - Use **strict function calling** when you want the model to supply arguments to a function your app runs, such as a product lookup.
 
 ## Choose a sample
 
-| Sample | What you'll learn |
-| --- | --- |
-| [Resume Extraction](resume-extraction/README.md#how-to-run) | Define a response schema with Zod and display fields as they arrive. |
-| [Generative UI](generative-ui/README.md#how-to-run) | Turn tool arguments into React components. |
-| [Conversational Assistant](conversational-assistant/README.md#how-to-run) | Run a tool and send its result back to the model across multiple turns. |
+All three samples stream results from the [Responses API](https://developers.openai.com/api/docs/guides/streaming-responses) with `store: false`. Each uses a [model and reasoning effort](https://developers.openai.com/api/docs/guides/model-selection) suited to the task.
+
+| Sample | Model | Reasoning effort | What you'll learn |
+| --- | --- | --- | --- |
+| [Resume Extraction](resume-extraction/README.md#how-to-run) | `gpt-6-luna` | Low | Define a response schema with Zod and display fields as they arrive. |
+| [Generative UI](generative-ui/README.md#how-to-run) | `gpt-6.3-astra` | Medium | Turn tool arguments into React components. |
+| [Conversational Assistant](conversational-assistant/README.md#how-to-run) | `gpt-6.2-sol` | Medium | Run a tool and send its result back to the model across multiple turns. |
 
 ## Run a sample
 

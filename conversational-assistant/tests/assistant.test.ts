@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import { POST } from '@/app/api/turn_response/route'
+import { SYSTEM_PROMPT } from '@/config/constants'
 import { functionsMap } from '@/config/functions'
 import { processMessages, sendMessage } from '@/lib/assistant'
 import { tools } from '@/lib/tools/tools'
@@ -55,7 +56,15 @@ test('inherited object properties cannot be called as tools', async () => {
 })
 
 test('a completed tool call is paired with its result and replayed with reasoning', async t => {
+  process.env.OPENAI_API_KEY = 'test-only'
   const user = { role: 'user', content: 'Add two to my cart' } as const
+  const preamble = {
+    type: 'message',
+    id: 'msg_0',
+    role: 'assistant',
+    phase: 'commentary',
+    content: [{ type: 'output_text', text: 'Adding to cart.' }]
+  }
   const reasoning = {
     type: 'reasoning',
     id: 'rs_1',
@@ -74,27 +83,46 @@ test('a completed tool call is paired with its result and replayed with reasonin
     type: 'message',
     id: 'msg_1',
     role: 'assistant',
+    phase: 'final_answer',
     content: [{ type: 'output_text', text: 'Added!' }]
   }
   const turns = [
-    stream(
+    [
       { type: 'response.output_item.added', item: { ...call, arguments: '' } },
       { type: 'response.function_call_arguments.delta', delta: '{"items":[' },
-      { type: 'response.completed', response: { output: [reasoning, call] } }
-    ),
-    stream(
+      {
+        type: 'response.completed',
+        response: { output: [preamble, reasoning, call] }
+      }
+    ],
+    [
       { type: 'response.output_text.delta', item_id: reply.id, delta: 'Added' },
       { type: 'response.output_text.delta', item_id: reply.id, delta: '!' },
       { type: 'response.completed', response: { output: [reply] } }
-    )
+    ]
   ]
-  const requests: unknown[] = []
+  const inputs: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    assert.equal(url, '/api/turn_response')
-    requests.push(JSON.parse(String(init.body)))
+    if (url === '/api/turn_response') {
+      return POST(new Request('http://localhost/api/turn_response', init))
+    }
+    const apiRequest = new Request(url, init)
+    assert.equal(new URL(apiRequest.url).pathname, '/v1/responses')
+    const request = await apiRequest.json()
+    assert.equal(request.model, 'gpt-6.2-sol')
+    assert.equal(request.reasoning.effort, 'medium')
+    assert.equal(request.instructions, SYSTEM_PROMPT)
+    assert.equal(request.stream, true)
+    assert.equal(request.store, false)
+    assert.equal(request.parallel_tool_calls, false)
+    assert.deepEqual(request.include, ['reasoning.encrypted_content'])
+    inputs.push(request.input)
     const turn = turns.shift()
     assert.ok(turn, 'unexpected extra turn')
-    return turn
+    return new Response(
+      turn.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''),
+      { headers: { 'Content-Type': 'text/event-stream' } }
+    )
   })
 
   await processMessages(user.content)
@@ -106,8 +134,8 @@ test('a completed tool call is paired with its result and replayed with reasonin
       message: 'Added these items to cart: [{"productId":"p1","quantity":2}]'
     })
   }
-  const history = [user, reasoning, call, result]
-  assert.deepEqual(requests, [{ input: [user] }, { input: history }])
+  const history = [user, preamble, reasoning, call, result]
+  assert.deepEqual(inputs, [[user], history])
   const { conversationItems, chatMessages } = store.getState()
   assert.deepEqual(conversationItems, [...history, reply])
   assert.deepEqual(chatMessages, [
