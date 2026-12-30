@@ -21,113 +21,76 @@ It also showcases how to do generative UI, using Structured Outputs to reliably 
 
 Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model in [`config/constants.ts`](config/constants.ts).
 
-1. Clone the repository:
+1. Enter the `conversational-assistant` directory. If you’re already there, skip to step 2.
+
+   From the repository root, run `cd ./conversational-assistant`. For a fresh checkout, run both commands together.
 
    ```bash
-   git clone https://github.com/openai/openai-structured-outputs-samples.git
-   cd openai-structured-outputs-samples/conversational-assistant
+   git clone https://github.com/openai/openai-structured-outputs-samples.git &&
+     cd ./openai-structured-outputs-samples/conversational-assistant
    ```
 
-2. Install dependencies:
+2. Install dependencies.
 
    ```bash
    npm ci
    ```
 
-3. Set up your environment:
+3. Replace `your-api-key` with your API key and set it in the same terminal.
 
    ```bash
    export OPENAI_API_KEY=your-api-key
    ```
 
-   Or create a `.env.local` file in the `conversational-assistant` folder containing:
+   Alternatively, put this line in `.env.local` in the sample directory and replace the placeholder.
 
-   ```bash
-   OPENAI_API_KEY=<your-api-key>
+   ```dotenv
+   OPENAI_API_KEY=your-api-key
    ```
 
-4. Run the demo
+4. Run the demo.
 
    ```bash
    npm run dev
    ```
 
-   The app will be available at [`http://localhost:3000`](http://localhost:3000).
+   Open the local URL printed by Next.js (usually [http://localhost:3000](http://localhost:3000)).
 
 ### Demo Flow
 
-To try the demo, you can follow this flow.
-/!\ Wait until the assistant is done replying before sending a new message.
+The demo uses sample orders and products. Claims, returns and cart updates are simulated. Wait for the assistant to finish each reply before continuing.
 
-1. Tell the assistant you would like to return an order (Ex: "Hi I'd like to return my order")
-
-The assistant will call the `get_orders` tool to fetch the list of orders.
-
-It will then display the list of orders in a carousel, and ask you which order you want to return.
-
-2. Choose any order in the list by clicking on the "Select order" button
-
-The assistant will then ask what the problem is to file a claim.
-
-3. Tell the assistant that one of the order items is damaged (Ex: "The quantum processor is damaged")
-
-At this point, the assistant will call the `file_claim` tool to file the claim and then create a return with the `create_return` tool before confirming the return has been created.
-
-4. Ask the assistant which products are in store (Ex: "Which products do you have in store?")
-
-The assistant will call the `get_products` tool to fetch the list of available products.
-
-It will then display the list of products in a carousel, and ask you if you'd like more information.
-
-5. Ask to see an overview of a numerical value (Ex: "Can you give me an overview of their weights?")
-
-The assistant should display the answer in a bar chart.
-
-6. Ask to compare other values (Ex: "Can you compare prices and dimensions?")
-
-The assistant should display the answer in a table.
-
-7. Ask for more details about a given product (Ex: "Can you tell me more about the CryoEngine cooling module?")
-
-The assistant should display the answer in table.
-
-8. Ask if you can add this item to your cart (Ex: "Can you add it to my cart?")
-
-The assistant will call the `add_to_cart` tool to add the product to the cart and you will see a custom tool result component displayed.
+1. Say “I’d like to return an order.” The assistant can use `get_orders` to show your orders.
+2. Choose **Select order** on order **CX2312**, which contains the AI-Titan Quantum Processor.
+3. Say “The quantum processor is damaged.” The assistant can call `file_claim` and `create_return`.
+4. Ask “Which products do you have in store?” The assistant can use `get_products` to display a carousel.
+5. Ask for a bar chart comparing product weights, then a table comparing prices and dimensions.
+6. Ask for details about the CryoEngine Cooling Module to try `get_product_details`.
+7. Ask the assistant to add it to your cart. The `add_to_cart` tool has a custom **Added to cart** display.
 
 ## Customization
 
-This demo app can be easily customized by modifying the files located in the `config` directory, as well as the API routes (you shouldn't need to update the `/turn_response` route).
-
-Here are the customization options:
+The [`/api/turn_response` route](app/api/turn_response/route.ts) streams responses. You can customize the assistant in `config` without changing that route.
 
 ### Components
 
-You can customize components and their parameters used by the `generate_ui` tool by updating the `components-definition.ts` file.
+Define the components available to `generate_ui` in [`config/components-definition.ts`](config/components-definition.ts). Register each React component in `componentsMap` in [`config/ui/components.tsx`](config/ui/components.tsx).
 
-If you define new components, you should update `ui/components.tsx` to add React components that will be used to display generated components with the `generate_ui` tool.
-
-If components allow for user interactions, you can add these actions to the conversation history by following the example in `user-actions.ts`.
+For interactive components, see how [`config/user-actions.ts`](config/user-actions.ts) adds the selected order to the conversation.
 
 ### Tools
 
-You can define the tools the assistant has access to by updating `tools-list.ts`. Make sure the tools have a valid schema.
+Define a tool and its parameters in [`config/tools-list.ts`](config/tools-list.ts). Register a handler under the same name in `functionsMap` in [`config/functions.ts`](config/functions.ts).
 
-You should also update `functions.ts` with a function matching each tool, which will be called when the tool call is triggered.
-
-If you want to customize how a tool result is displayed, you can update `ui/tool-results.tsx`.
+To customize how a tool result appears, add a component to `toolDisplayMap` in [`config/ui/tool-results.tsx`](config/ui/tool-results.tsx).
 
 ### Assistant
 
-You can update the assistant's system prompt and the model used in `constants.ts`.
-
-You can also customize in this file the initial message shown in the chat.
+Edit [`config/constants.ts`](config/constants.ts) to change the system prompt, model or initial chat message.
 
 ### Data
 
-This app uses demo data, defined in `data/demo-data.ts`. The corresponding data types are defined in `data/types.ts`.
-
-Feel free to remove these files to fetch the data from your own source.
+The [tool routes](app/api/tools) use [sample data](config/data/demo-data.ts). To connect your own data source, update those routes and check the [data types](config/data/types.ts).
 
 ## Development
 
