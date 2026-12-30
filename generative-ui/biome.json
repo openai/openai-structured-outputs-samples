@@ -33,15 +33,7 @@
   },
   "linter": {
     "rules": {
-      "preset": "recommended",
-      "suspicious": {
-        "noUnknownAtRules": {
-          "level": "error",
-          "options": {
-            "ignore": ["tailwind"]
-          }
-        }
-      }
+      "preset": "recommended"
     }
   }
 }

@@ -1,10 +1,8 @@
-export const MODEL = 'gpt-5.2'
+export const MODEL = 'gpt-6.3-astra'
 
 export const SYSTEM_PROMPT = `
 Generate a UI component based on the user input, to answer as relevantly as possible.
 You can combine different components to best match what the user is asking for.
-
-For example, 
 
 Follow these guidelines:
 - If the user input would be best answered with multiple components, use a card and include multiple components as children.

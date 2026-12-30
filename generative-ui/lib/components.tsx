@@ -1,8 +1,14 @@
 // Components that will be used by the generate_ui tool
 
 import React from 'react'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { type ChartConfig, ChartContainer } from '@/components/ui/chart'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  XAxis,
+  YAxis
+} from 'recharts'
 import {
   Table,
   TableBody,
@@ -14,37 +20,14 @@ import {
 import { getComponent, type UIComponent } from './components-mapping'
 
 // Utility Functions
-const formatKey = (key: string) =>
-  key.toLowerCase().replace(/[^a-zA-Z0-9]/g, '_')
-
-const getChartConfig = (columns: { label: string; value: number }[]) => {
-  const config: ChartConfig = {}
-
-  columns.forEach((item: { label: string; value: number }) => {
-    config[formatKey(item.label)] = {
-      label: item.label,
-      color: '#ffffff'
-    }
-  })
-
-  return config
-}
-
-// Chart Data Functions
 const getChartData = (columns: { label?: string; value?: string }[]) => {
   return columns
-    .filter(item => !!item.label)
-    .map((item: { label?: string; value?: string }, index: number) => {
-      if (!item.label) {
-        throw new Error('Label is required')
-      }
-      return {
-        id: index,
-        label: item.label,
-        value: item.value !== undefined ? parseFloat(item.value) : 0,
-        fill: '#000000'
-      }
-    })
+    .filter(item => item.label)
+    .map(({ label, value }) => ({
+      label,
+      value: Number.parseFloat(value ?? '') || 0,
+      fill: '#000000'
+    }))
 }
 
 export const CardComponent = ({ children }: { children?: UIComponent[] }) => (
@@ -100,9 +83,8 @@ export const BarChartComponent = ({
 }) => {
   if (!columns) return null
   const chartData = getChartData(columns)
-  const chartConfig = getChartConfig(chartData)
   return (
-    <ChartContainer config={chartConfig}>
+    <ResponsiveContainer width="100%" aspect={16 / 9} className="text-xs">
       <BarChart accessibilityLayer data={chartData}>
         <CartesianGrid vertical={false} />
         <XAxis
@@ -115,7 +97,7 @@ export const BarChartComponent = ({
         <YAxis orientation="left" width={48} />
         <Bar dataKey="value" fill="#1A535C" radius={6} barSize={30} />
       </BarChart>
-    </ChartContainer>
+    </ResponsiveContainer>
   )
 }
 

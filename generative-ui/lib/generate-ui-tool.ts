@@ -1,3 +1,4 @@
+import type { FunctionTool } from 'openai/resources/responses/responses'
 import { components } from './components-definition'
 
 const componentsList = components.map(component => {
@@ -24,6 +25,7 @@ const componentsDefinitions = components.reduce<Record<string, unknown>>(
 )
 
 export const generateUITool = {
+  type: 'function',
   name: 'generate_ui',
   description:
     'Generate UI components dynamically to display relevant information.',
@@ -44,4 +46,4 @@ export const generateUITool = {
     }
   },
   strict: true
-}
+} satisfies FunctionTool

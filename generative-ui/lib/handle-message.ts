@@ -1,83 +1,42 @@
+import { Stream } from 'openai/core/streaming'
+import type { ResponseStreamEvent } from 'openai/resources/responses/responses'
+import { parse } from 'partial-json'
 import type { UIComponent } from './components-mapping'
 
-export type StreamEvent =
-  | {
-      event: 'function_arguments_delta' | 'function_arguments_done'
-      data: { callId: string; name: string; arguments: string }
-    }
-  | { event: 'assistant_delta'; data: unknown }
-
-export interface MessageItem {
-  type: 'message'
-  role: 'user' | 'assistant' | 'system'
-  content: string
+export interface GenerateUIArguments {
+  component?: UIComponent
 }
 
-export interface FunctionCallItem {
-  type: 'function_call'
-  status: 'in_progress' | 'completed' | 'failed'
-  id: string
-  name: string
-  arguments: string
-  parsedArguments: { component?: UIComponent }
-  output: string | null
-}
+export async function handleMessage(
+  prompt: string,
+  onUpdate: (args: GenerateUIArguments) => void
+) {
+  const response = await fetch('/api/generate_ui', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_input: prompt })
+  })
+  if (!response.ok || !response.body) throw new Error('Failed to generate UI')
 
-export type Item = MessageItem | FunctionCallItem
-
-export const handleMessage = async (
-  user_input: string,
-  onMessage: (data: StreamEvent) => void
-) => {
-  try {
-    const response = await fetch('/api/generate_ui', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ user_input })
-    })
-
-    if (!response.ok || !response.body) {
-      throw new Error(`Error: ${response.statusText}`)
+  const events = Stream.fromReadableStream<ResponseStreamEvent>(
+    response.body,
+    new AbortController()
+  )
+  let args = ''
+  for await (const event of events) {
+    if (event.type === 'response.function_call_arguments.delta') {
+      args += event.delta
+      // Only one tool call is allowed. Render partial components as they arrive.
+      if (args.trim()) onUpdate(parse(args))
+    } else if (event.type === 'response.function_call_arguments.done') {
+      onUpdate(JSON.parse(event.arguments))
+    } else if (
+      event.type === 'response.refusal.done' ||
+      event.type === 'response.failed' ||
+      event.type === 'response.incomplete' ||
+      event.type === 'error'
+    ) {
+      throw new Error('Failed to generate UI')
     }
-
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let done = false
-    let buffer = ''
-
-    while (!done) {
-      const { value, done: doneReading } = await reader.read()
-      done = doneReading
-      const chunkValue = decoder.decode(value)
-      buffer += chunkValue
-
-      const lines = buffer.split('\n\n')
-      buffer = lines.pop() || ''
-
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const dataStr = line.slice(6)
-          if (dataStr === '[DONE]') {
-            done = true
-            break
-          }
-          const data = JSON.parse(dataStr)
-          onMessage(data)
-        }
-      }
-    }
-
-    // Handle any remaining data in buffer
-    if (buffer.startsWith('data: ')) {
-      const dataStr = buffer.slice(6)
-      if (dataStr !== '[DONE]') {
-        const data = JSON.parse(dataStr)
-        onMessage(data)
-      }
-    }
-  } catch (error) {
-    console.error('Error handling turn:', error)
   }
 }
