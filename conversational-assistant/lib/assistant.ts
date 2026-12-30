@@ -23,7 +23,39 @@ export interface FunctionCallItem {
   output?: string
 }
 
-export type Item = MessageItem | FunctionCallItem
+export type Item =
+  MessageItem | FunctionCallItem | { type: 'error'; id: string }
+
+// Chat prompts and actions from generated components share one conversation.
+export async function sendMessage(
+  message: string,
+  source: 'chat' | 'action' = 'chat'
+) {
+  const { isResponding, updateChatMessage } = useConversationStore.getState()
+  const content = message.trim()
+  if (!content || isResponding) return
+
+  useConversationStore.setState({ isResponding: true })
+  try {
+    if (source === 'chat') {
+      updateChatMessage({
+        type: 'message',
+        id: crypto.randomUUID(),
+        role: 'user',
+        content
+      })
+    }
+    await processMessages(
+      source === 'action' ? `[APP CONTEXT] ${content}` : content
+    )
+  } catch (error) {
+    // Keep the warning with this turn, outside the model's input history.
+    updateChatMessage({ type: 'error', id: crypto.randomUUID() })
+    console.error('Error processing message:', error)
+  } finally {
+    useConversationStore.setState({ isResponding: false })
+  }
+}
 
 async function handleTurn(input: ResponseInput) {
   const response = await fetch('/api/turn_response', {
@@ -83,10 +115,12 @@ async function handleTurn(input: ResponseInput) {
   throw new Error('Assistant stream ended before completion')
 }
 
-export async function processMessages() {
+export async function processMessages(content: string) {
   const { conversationItems, setConversationItems, updateChatMessage } =
     useConversationStore.getState()
-  const input = [...conversationItems]
+  // Commit the prompt only with a completed turn, so a later send won't
+  // silently retry an interrupted action.
+  const input: ResponseInput = [...conversationItems, { role: 'user', content }]
 
   // Each turn can request one function. Only execute completed arguments.
   while (true) {

@@ -1,7 +1,7 @@
 'use client'
 
 import type React from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Chat from '@/components/chat'
 import UIDisplay from '@/components/ui-display'
 import { PROMPT_SUGGESTIONS } from '@/lib/constants'
@@ -11,17 +11,24 @@ const MainInterface: React.FC = () => {
   const [args, setArgs] = useState<GenerateUIArguments>()
   const [suggestion, setSuggestion] = useState<string>()
   const [error, setError] = useState(false)
+  const activeRequest = useRef<AbortController | null>(null)
 
   const handleSendMessage = async (message: string) => {
     if (!message.trim()) return
+    activeRequest.current?.abort()
+    const controller = new AbortController()
+    activeRequest.current = controller
     setError(false)
     setArgs(undefined)
     try {
-      await handleMessage(message, setArgs)
+      await handleMessage(message, setArgs, controller)
     } catch {
-      setError(true)
+      if (activeRequest.current === controller) setError(true)
     } finally {
-      setSuggestion(undefined)
+      if (activeRequest.current === controller) {
+        activeRequest.current = null
+        setSuggestion(undefined)
+      }
     }
   }
 

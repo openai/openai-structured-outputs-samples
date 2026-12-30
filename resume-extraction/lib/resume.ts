@@ -52,3 +52,6 @@ export type ResumeValues = Partial<
   education?: EducationItem[]
   skills?: Skill[]
 }
+
+// Only the server sets this marker, after validating the final response.
+export type ResumeSnapshot = ResumeValues & { completed?: boolean }

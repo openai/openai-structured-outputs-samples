@@ -2,7 +2,11 @@ import OpenAI from 'openai'
 import { zodResponseFormat } from 'openai/helpers/zod'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { EXTRACT_VALUES_PROMPT, MODEL } from '@/lib/constants'
-import { ResumeSchema } from '@/lib/resume'
+import {
+  ResumeSchema,
+  type ResumeSnapshot,
+  type ResumeValues
+} from '@/lib/resume'
 
 async function parsePDF(file: File): Promise<string> {
   const task = getDocument({
@@ -55,18 +59,20 @@ export async function POST(request: Request) {
   const encoder = new TextEncoder()
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
+      const send = (values: ResumeValues, completed?: boolean) => {
+        // Overwrite any model-supplied marker, even on partial snapshots.
+        const snapshot: ResumeSnapshot = { ...values, completed }
+        controller.enqueue(encoder.encode(`${JSON.stringify(snapshot)}\n`))
+      }
       stream.on('content.delta', ({ parsed }) => {
-        if (parsed)
-          controller.enqueue(encoder.encode(`${JSON.stringify(parsed)}\n`))
+        if (parsed) send(parsed)
       })
       // Validate the completed response before closing, including refusals.
       return stream.finalChatCompletion().then(completion => {
         const message = completion.choices[0]?.message
         if (!message?.parsed)
           throw new Error(message?.refusal || 'No resume returned')
-        controller.enqueue(
-          encoder.encode(`${JSON.stringify(message.parsed)}\n`)
-        )
+        send(message.parsed, true)
         controller.close()
       })
     },

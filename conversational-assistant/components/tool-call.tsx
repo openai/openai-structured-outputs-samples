@@ -99,10 +99,11 @@ const ApiCallCell: React.FC<FunctionCallProps> = ({
   )
 }
 
-const ToolCall: React.FC<FunctionCallProps> = ({
+const ToolCall = ({
   functionCall,
-  previousItem
-}: FunctionCallProps) => {
+  previousItem,
+  actionsDisabled
+}: FunctionCallProps & { actionsDisabled: boolean }) => {
   const [showJSON, setShowJSON] = React.useState(false)
   const toggleShowJSON = () => {
     setShowJSON(!showJSON)
@@ -151,12 +152,15 @@ const ToolCall: React.FC<FunctionCallProps> = ({
                   {JSON.stringify(functionCall.parsedArguments, null, 2)}
                 </SyntaxHighlighter>
               </div>
-              <div className={`${showJSON ? 'hidden' : ''}`}>
+              <fieldset disabled={actionsDisabled} hidden={showJSON}>
                 {getComponent(functionCall.parsedArguments.component) ?? null}
-              </div>
+              </fieldset>
             </div>
           )
-        } else if (functionCall.name in toolDisplayMap) {
+        } else if (
+          functionCall.output !== undefined &&
+          functionCall.name in toolDisplayMap
+        ) {
           const ToolComponent =
             toolDisplayMap[functionCall.name as keyof typeof toolDisplayMap]
           return <ToolComponent />

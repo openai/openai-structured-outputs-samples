@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { POST } from '@/app/api/extract_resume/route'
-import { ResumeSchema } from '@/lib/resume'
+import { ResumeSchema, type ResumeValues } from '@/lib/resume'
+import { readResumeStream } from '@/lib/resume-stream'
 
 process.env.OPENAI_API_KEY = 'test-only'
 
@@ -71,7 +72,8 @@ test('extracts the example PDF and streams partial and complete resume data', as
     education: [],
     skills: [{ name: 'Python' }]
   }
-  const json = JSON.stringify(resume)
+  // A model-supplied marker must never allow an early snapshot to finish the stream.
+  const json = JSON.stringify({ completed: true, ...resume })
   const split = json.indexOf(',"title"')
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
     completion(
@@ -83,12 +85,23 @@ test('extracts the example PDF and streams partial and complete resume data', as
   const response = await upload(await examplePDF())
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('content-type'), 'application/x-ndjson')
+  const copy = response.clone()
   const snapshots = (await response.text())
     .trim()
     .split('\n')
     .map(line => JSON.parse(line))
   assert.deepEqual(snapshots[0], { name: resume.name })
   assert.deepEqual(ResumeSchema.parse(snapshots.at(-1)), resume)
+  assert.ok(snapshots.slice(0, -1).every(item => !item.completed))
+  assert.equal(snapshots.at(-1).completed, true)
+
+  const updates: ResumeValues[] = []
+  assert.ok(copy.body)
+  await readResumeStream(copy.body, new AbortController(), item =>
+    updates.push(item)
+  )
+  assert.deepEqual(updates[0], { name: resume.name })
+  assert.deepEqual(updates.at(-1), resume)
 
   const [url, init] = fetch.mock.calls[0].arguments
   assert.ok(url)
@@ -112,4 +125,23 @@ test('a partial snapshot is invalid as the final resume', async t => {
   )
   const response = await upload(await examplePDF())
   await assert.rejects(response.text(), /title/)
+})
+
+test('an empty stream or a preview alone cannot complete extraction', async () => {
+  for (const body of [
+    '',
+    '{"name":"Café"}\n',
+    '{"name":"Café","completed":"true"}\n'
+  ]) {
+    const response = new Response(body)
+    assert.ok(response.body)
+    const updates: ResumeValues[] = []
+    await assert.rejects(
+      readResumeStream(response.body, new AbortController(), item =>
+        updates.push(item)
+      ),
+      /ended before completion/
+    )
+    assert.deepEqual(updates, body ? [{ name: 'Café' }] : [])
+  }
 })
