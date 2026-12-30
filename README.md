@@ -11,13 +11,31 @@
 
 ## Choose a sample
 
-Each sample has its own setup instructions. You'll need Node.js 24 LTS and an [OpenAI API key](https://developers.openai.com/api/docs/quickstart).
-
 | Sample | What you'll learn |
 | --- | --- |
 | [Resume Extraction](resume-extraction/README.md#how-to-run) | Define a response schema with Zod and display fields as they arrive. |
 | [Generative UI](generative-ui/README.md#how-to-run) | Turn tool arguments into React components. |
 | [Conversational Assistant](conversational-assistant/README.md#how-to-run) | Run a tool and send its result back to the model across multiple turns. |
+
+## Run a sample
+
+1. Install Node.js 24 LTS and get an [OpenAI API key](https://developers.openai.com/api/docs/quickstart).
+
+2. Clone the repository once. If you already have a checkout, start in its root directory and skip to step 3.
+
+   ```bash
+   git clone https://github.com/openai/openai-structured-outputs-samples.git &&
+     cd ./openai-structured-outputs-samples
+   ```
+
+3. Open the setup guide linked in the table above.
+
+   - Navigate to the sample app you want to try (for example, `cd ./generative-ui`).
+   - Check the prerequisites in the app’s README, then continue at step 2 (Install dependencies).
+
+4. **Make it your own**
+
+   Try the examples below, then change a prompt or use a different PDF. Compare the values in the JSON with what you see on screen.
 
 ## Resume Extraction
 
