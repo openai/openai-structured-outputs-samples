@@ -22,7 +22,7 @@ When updating Resume Extraction, keep `pdfjs-dist` at the exact version required
 
 ## Test streaming across all three samples
 
-The [Playwright tests](tests/streaming.spec.js) send mock responses one byte at a time. This splits characters such as `é`, `東` and `🚀` across chunks. The tests check the rendered text while the stream is open and after the final update, since a complete response can overwrite a corrupted preview.
+The [Playwright tests](tests/streaming.spec.js) send mock responses one byte at a time. This splits characters such as `é`, `東` and `🚀` across chunks. The tests check the rendered text while the stream is open and after the final update, since a complete response can overwrite a corrupted preview. The tests also close streams after a valid JSON record to verify that each app warns about an incomplete result.
 
 This browser suite runs separately from the per-app CI checks. Start in the repository root. Playwright builds and serves the three apps on local ports 3101–3103. No API key is needed.
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import { POST } from '@/app/api/turn_response/route'
 import { functionsMap } from '@/config/functions'
-import { processMessages } from '@/lib/assistant'
+import { processMessages, sendMessage } from '@/lib/assistant'
 import { tools } from '@/lib/tools/tools'
 import { handleTool } from '@/lib/tools/tools-handling'
 import store from '@/stores/useConversationStore'
@@ -56,7 +56,6 @@ test('inherited object properties cannot be called as tools', async () => {
 
 test('a completed tool call is paired with its result and replayed with reasoning', async t => {
   const user = { role: 'user', content: 'Add two to my cart' } as const
-  store.getState().addConversationItem(user)
   const reasoning = {
     type: 'reasoning',
     id: 'rs_1',
@@ -98,7 +97,7 @@ test('a completed tool call is paired with its result and replayed with reasonin
     return turn
   })
 
-  await processMessages()
+  await processMessages(user.content)
 
   const result = {
     type: 'function_call_output',
@@ -139,7 +138,78 @@ test('a truncated stream never executes a pending tool or commits a turn', async
       { type: 'response.function_call_arguments.delta', delta: '{}' }
     )
   )
-  await assert.rejects(processMessages(), /ended before completion/)
+  await assert.rejects(
+    processMessages('Show orders'),
+    /ended before completion/
+  )
   assert.equal(fetch.mock.callCount(), 1)
   assert.deepEqual(store.getState().conversationItems, [])
+})
+
+test('marks a partial reply and keeps it out of the next turn', async t => {
+  const turns = [
+    stream({
+      type: 'response.output_text.delta',
+      item_id: 'draft',
+      delta: 'Draft'
+    }),
+    stream({ type: 'response.completed', response: { output: [] } })
+  ]
+  const requests: unknown[] = []
+  t.mock.method(console, 'error', () => {})
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (_url: string, init: RequestInit) => {
+      requests.push(JSON.parse(String(init.body)))
+      const turn = turns.shift()
+      assert.ok(turn)
+      return turn
+    }
+  )
+
+  await sendMessage('First')
+  const { chatMessages, isResponding, conversationItems } = store.getState()
+  assert.equal(chatMessages.at(-2)?.id, 'draft')
+  assert.equal(chatMessages.at(-1)?.type, 'error')
+  assert.equal(isResponding, false)
+  assert.deepEqual(conversationItems, [])
+
+  await sendMessage('Next')
+  assert.deepEqual(requests[1], { input: [{ role: 'user', content: 'Next' }] })
+  assert.equal(store.getState().chatMessages.at(-2)?.type, 'error')
+})
+
+test('an interrupted action cannot trigger overlapping turns', async t => {
+  t.mock.method(console, 'error', () => {})
+  const fetch = t.mock.method(globalThis, 'fetch', async () => stream())
+  await Promise.all([
+    sendMessage('Select order', 'action'),
+    sendMessage('Again')
+  ])
+  assert.equal(fetch.mock.callCount(), 1)
+  assert.equal(store.getState().chatMessages.at(-1)?.type, 'error')
+  assert.equal(store.getState().isResponding, false)
+})
+
+test('an interrupted follow-up keeps the completed tool result', async t => {
+  const call = {
+    type: 'function_call',
+    call_id: 'call_3',
+    name: 'add_to_cart',
+    arguments: '{"items":[]}'
+  }
+  const turns = [
+    stream({ type: 'response.completed', response: { output: [call] } }),
+    stream({ type: 'response.incomplete' })
+  ]
+  t.mock.method(console, 'error', () => {})
+  t.mock.method(globalThis, 'fetch', async () => turns.shift())
+
+  await sendMessage('Add to cart')
+  const { conversationItems, chatMessages } = store.getState()
+  assert.deepEqual(conversationItems[1], call)
+  assert.equal(conversationItems[2]?.type, 'function_call_output')
+  assert.equal(chatMessages.at(-1)?.type, 'error')
+  assert.equal(turns.length, 0)
 })

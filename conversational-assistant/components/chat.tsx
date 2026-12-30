@@ -7,10 +7,11 @@ import ToolCall from './tool-call'
 
 interface ChatProps {
   items: Item[]
+  isResponding: boolean
   onSendMessage: (message: string) => void
 }
 
-const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
+const Chat: React.FC<ChatProps> = ({ items, isResponding, onSendMessage }) => {
   const itemsEndRef = useRef<HTMLDivElement>(null)
   const [inputMessageText, setinputMessageText] = useState<string>('')
 
@@ -26,10 +27,16 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
           <div className="space-y-1 pt-4 ">
             {items.map((item, index) => (
               <React.Fragment key={item.id}>
-                {item.type === 'function_call' ? (
+                {item.type === 'error' ? (
+                  <p role="alert" className="py-2 text-sm text-red-700">
+                    The assistant could not finish this reply. Check any actions
+                    before trying again.
+                  </p>
+                ) : item.type === 'function_call' ? (
                   <ToolCall
                     functionCall={item}
                     previousItem={items[index - 1]}
+                    actionsDisabled={isResponding || item.output === undefined}
                   />
                 ) : (
                   <Message message={item} />
@@ -57,6 +64,7 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
                       onKeyDown={e => {
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault()
+                          if (isResponding) return
                           onSendMessage(inputMessageText)
                           setinputMessageText('')
                         }
@@ -66,7 +74,7 @@ const Chat: React.FC<ChatProps> = ({ items, onSendMessage }) => {
                   <button
                     type="button"
                     aria-label="Send message"
-                    disabled={!inputMessageText}
+                    disabled={isResponding || !inputMessageText.trim()}
                     data-testid="send-button"
                     className="flex size-8 items-center justify-center rounded-full bg-black text-white transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:outline-black disabled:bg-[#D7D7D7] disabled:text-[#f4f4f4] disabled:hover:opacity-100"
                     onClick={() => {

@@ -1,11 +1,11 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { Stream } from 'openai/core/streaming'
 import type React from 'react'
 import { useCallback, useRef, useState } from 'react'
 import ExtractedValues from '@/components/extracted-values'
 import type { ResumeValues } from '@/lib/resume'
+import { readResumeStream } from '@/lib/resume-stream'
 
 const FileDropper = dynamic(() => import('@/components/file-dropper'), {
   ssr: false
@@ -37,14 +37,9 @@ const ResumeExtraction: React.FC = () => {
       if (!response.ok || !response.body)
         throw new Error('Failed to extract resume')
 
-      const snapshots = Stream.fromReadableStream<ResumeValues>(
-        response.body,
-        controller
-      )
-      for await (const snapshot of snapshots) {
-        if (activeRequest.current !== controller) return
-        setValues(snapshot)
-      }
+      await readResumeStream(response.body, controller, snapshot => {
+        if (activeRequest.current === controller) setValues(snapshot)
+      })
     } catch {
       // The SDK also aborts its controller when reading the stream fails.
       if (activeRequest.current === controller) setFailed(true)

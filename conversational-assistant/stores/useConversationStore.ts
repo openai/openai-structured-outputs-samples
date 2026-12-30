@@ -6,15 +6,16 @@ import type { Item } from '@/lib/assistant'
 interface ConversationState {
   // Items displayed in the chat
   chatMessages: Item[]
+  isResponding: boolean
   // Items sent to the Responses API
   conversationItems: ResponseInputItem[]
 
   setConversationItems: (messages: ResponseInputItem[]) => void
   updateChatMessage: (item: Item) => void
-  addConversationItem: (message: ResponseInputItem) => void
 }
 
 const useConversationStore = create<ConversationState>(set => ({
+  isResponding: false,
   chatMessages: [
     {
       type: 'message',
@@ -32,9 +33,7 @@ const useConversationStore = create<ConversationState>(set => ({
       const updated = [...chatMessages]
       updated[index] = item
       return { chatMessages: updated }
-    }),
-  addConversationItem: message =>
-    set(state => ({ conversationItems: [...state.conversationItems, message] }))
+    })
 }))
 
 export default useConversationStore

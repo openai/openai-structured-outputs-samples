@@ -59,7 +59,9 @@ You can then see the extracted fields stream in the UI. To see the full JSON res
 
 ![Resume Extraction Streaming Response](./public/screenshot-json.jpg)
 
-Edit [`lib/resume.ts`](lib/resume.ts) to change the Zod schema. Every field is required in the final response. The prompt asks for empty strings or arrays when information is missing. The UI also accepts partial snapshots while the Chat Completions stream is in progress.
+Edit [`lib/resume.ts`](lib/resume.ts) to change the Zod schema. Every field is required in the final response. The prompt asks for empty strings or arrays when information is missing.
+
+The UI displays partial snapshots while the Chat Completions stream is in progress. The server adds `completed: true` only to the validated final snapshot. The browser removes this marker from the displayed JSON and reports an error if the stream ends without it.
 
 ---
 
