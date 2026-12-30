@@ -88,4 +88,4 @@ The assistant can call [`get_products`](conversational-assistant/config/tools-li
 - [Function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
 - [Introduction to Structured Outputs in Python](https://developers.openai.com/cookbook/examples/structured_outputs_intro)
 
-[Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
