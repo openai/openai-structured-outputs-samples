@@ -1,8 +1,10 @@
 import OpenAI from 'openai'
-import { zodResponseFormat } from 'openai/helpers/zod'
+import { zodTextFormat } from 'openai/helpers/zod'
+import { parse } from 'partial-json'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { EXTRACT_VALUES_PROMPT, MODEL } from '@/lib/constants'
+import { EXTRACT_VALUES_PROMPT, MODEL, REASONING_EFFORT } from '@/lib/constants'
 import {
+  ResumePreviewSchema,
   ResumeSchema,
   type ResumeSnapshot,
   type ResumeValues
@@ -44,37 +46,71 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Could not read PDF text.' }, { status: 422 })
   }
   const openai = new OpenAI()
-  const stream = openai.chat.completions.stream(
+  const stream = openai.responses.stream(
     {
       model: MODEL,
-      messages: [
-        { role: 'system', content: EXTRACT_VALUES_PROMPT },
-        { role: 'user', content: resumeText }
-      ],
-      response_format: zodResponseFormat(ResumeSchema, 'resume')
+      reasoning: { effort: REASONING_EFFORT },
+      instructions: EXTRACT_VALUES_PROMPT,
+      input: resumeText,
+      text: { format: zodTextFormat(ResumeSchema, 'resume') },
+      store: false
     },
     { signal: request.signal }
   )
 
   const encoder = new TextEncoder()
   const body = new ReadableStream<Uint8Array>({
-    start(controller) {
+    async start(controller) {
       const send = (values: ResumeValues, completed?: boolean) => {
         // Overwrite any model-supplied marker, even on partial snapshots.
         const snapshot: ResumeSnapshot = { ...values, completed }
         controller.enqueue(encoder.encode(`${JSON.stringify(snapshot)}\n`))
       }
-      stream.on('content.delta', ({ parsed }) => {
-        if (parsed) send(parsed)
+
+      // Commentary is free-form text, even if it happens to look like JSON.
+      let answerId: string | undefined
+      let nextPreviewAt = 0
+      stream.on('response.output_item.added', ({ item }) => {
+        if (
+          item.type === 'message' &&
+          (item.phase == null || item.phase === 'final_answer')
+        ) {
+          answerId = item.id
+          nextPreviewAt = 0
+        }
       })
-      // Validate the completed response before closing, including refusals.
-      return stream.finalChatCompletion().then(completion => {
-        const message = completion.choices[0]?.message
-        if (!message?.parsed)
-          throw new Error(message?.refusal || 'No resume returned')
-        send(message.parsed, true)
-        controller.close()
+      stream.on('response.output_text.delta', ({ item_id, snapshot }) => {
+        if (item_id !== answerId || snapshot.length < nextPreviewAt) return
+        // Each snapshot repeats the whole prefix. Space previews geometrically
+        // to keep total parsing and transfer proportional to the answer size.
+        nextPreviewAt = snapshot.length + Math.ceil(snapshot.length / 8)
+        if (!snapshot.trimStart().startsWith('{')) return
+        const preview = ResumePreviewSchema.safeParse(parse(snapshot))
+        if (preview.success) send(preview.data)
       })
+
+      let completed = false
+      stream.on('response.completed', () => {
+        completed = true
+      })
+      // A broken connection before the first preview can trigger a retry of
+      // the upload. Close normally on failure and omit the completion marker.
+      const response = await stream.finalResponse().catch(() => null)
+      const refused = response?.output.some(
+        item =>
+          item.type === 'message' &&
+          item.content.some(part => part.type === 'refusal')
+      )
+      if (
+        completed &&
+        response?.status === 'completed' &&
+        !refused &&
+        response.output_parsed
+      ) {
+        // zodTextFormat validates the final answer against ResumeSchema.
+        send(response.output_parsed, true)
+      }
+      controller.close()
     },
     cancel() {
       stream.abort()

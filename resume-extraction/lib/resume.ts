@@ -39,19 +39,19 @@ export const ResumeSchema = z.object({
   skills: z.array(z.object({ name: z.string() }))
 })
 
-// A streaming snapshot can stop partway through any object or array.
-type Resume = z.infer<typeof ResumeSchema>
-export type ExperienceItem = Partial<Resume['workExperience'][number]>
-export type EducationItem = Partial<Resume['education'][number]>
-export type Skill = Partial<Resume['skills'][number]>
-export type ResumeValues = Partial<
-  Pick<Resume, 'name' | 'title' | 'location'>
-> & {
-  contactInfo?: Partial<Resume['contactInfo']>
-  workExperience?: ExperienceItem[]
-  education?: EducationItem[]
-  skills?: Skill[]
-}
+// Previews may stop inside any object, but fields must still be safe to render.
+const { contactInfo, workExperience, education, skills } = ResumeSchema.shape
+export const ResumePreviewSchema = ResumeSchema.extend({
+  contactInfo: contactInfo.partial(),
+  workExperience: workExperience.element.partial().array(),
+  education: education.element.partial().array(),
+  skills: skills.element.partial().array()
+}).partial()
+
+export type ResumeValues = z.infer<typeof ResumePreviewSchema>
+export type ExperienceItem = NonNullable<ResumeValues['workExperience']>[number]
+export type EducationItem = NonNullable<ResumeValues['education']>[number]
+export type Skill = NonNullable<ResumeValues['skills']>[number]
 
 // Only the server sets this marker, after validating the final response.
 export type ResumeSnapshot = ResumeValues & { completed?: boolean }

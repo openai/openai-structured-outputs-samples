@@ -14,7 +14,7 @@ This simple demo app showcases how to generate UI dynamically based on a user in
 
 ## How to run
 
-Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model in [`lib/constants.ts`](lib/constants.ts).
+Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model and reasoning effort in [`lib/constants.ts`](lib/constants.ts).
 
 1. If you already have a checkout, run `cd ./generative-ui` from the repository root and continue at step 2. Otherwise, run both commands below.
 

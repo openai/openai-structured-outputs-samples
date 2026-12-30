@@ -19,7 +19,7 @@ It also showcases how to do generative UI, using Structured Outputs to reliably 
 
 ## How to run
 
-Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra). You can change the model in [`config/constants.ts`](config/constants.ts).
+Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol). You can change the model and reasoning effort in [`config/constants.ts`](config/constants.ts).
 
 1. If you already have a checkout, run `cd ./conversational-assistant` from the repository root and continue at step 2. Otherwise, run both commands below.
 

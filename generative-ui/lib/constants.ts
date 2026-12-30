@@ -1,4 +1,5 @@
 export const MODEL = 'gpt-6.3-astra'
+export const REASONING_EFFORT = 'medium'
 
 export const SYSTEM_PROMPT = `
 Generate a UI component based on the user input, to answer as relevantly as possible.
