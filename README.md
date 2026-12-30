@@ -21,14 +21,14 @@
 
 1. Install Node.js 24 LTS and get an [OpenAI API key](https://developers.openai.com/api/docs/quickstart).
 
-2. Clone the repository once. If you already have a checkout, start in its root directory and skip to step 3.
+2. For a fresh checkout, run both commands together.
 
    ```bash
    git clone https://github.com/openai/openai-structured-outputs-samples.git &&
      cd ./openai-structured-outputs-samples
    ```
 
-3. Open the setup guide linked in the table above.
+3. From the repository root, follow the setup guide linked in the table above.
 
    - Navigate to the sample app you want to try (for example, `cd ./generative-ui`).
    - Check the prerequisites in the app’s README, then continue at step 2 (Install dependencies).
