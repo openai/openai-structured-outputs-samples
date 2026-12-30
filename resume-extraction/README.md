@@ -18,11 +18,11 @@ As an example, the app extracts key details from PDF resumes.
 
 Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna). You can change the model in [`lib/constants.ts`](lib/constants.ts).
 
-1. Clone the repository:
+1. If you already have a checkout, run `cd ./resume-extraction` from the repository root and continue at step 2. Otherwise, run both commands below.
 
    ```bash
-   git clone https://github.com/openai/openai-structured-outputs-samples.git
-   cd openai-structured-outputs-samples/resume-extraction
+   git clone https://github.com/openai/openai-structured-outputs-samples.git &&
+     cd ./openai-structured-outputs-samples/resume-extraction
    ```
 
 2. Install dependencies:
@@ -53,7 +53,7 @@ Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6-luna`](https://d
 
 ## Usage
 
-To test the app, you can either upload a PDF resume or use the [example resume](./public/example_resume.pdf) provided by clicking on the "Use the example" button.
+To test the app, you can either upload a PDF resume with extractable text or use the [example resume](./public/example_resume.pdf) provided by clicking on the "Use the example" button.
 
 You can then see the extracted fields stream in the UI. To see the full JSON response, toggle the JSON view by clicking on the "{}" icon in the top right.
 
@@ -63,9 +63,6 @@ Edit [`lib/resume.ts`](lib/resume.ts) to change the Zod schema. Every field is r
 
 The UI displays partial snapshots while the Chat Completions stream is in progress. The server adds `completed: true` only to the validated final snapshot. The browser removes this marker from the displayed JSON and reports an error if the stream ends without it.
 
-Keep `pdfjs-dist` at the exact version required by `react-pdf` so the local PDF worker matches the viewer.
+---
 
-## Development
-
-Run `npm run check` to check formatting, imports and lint rules with Biome.
-Use `npm run format` to format files, `npm run typecheck` to check TypeScript and `npm run build` to build the production app.
+[Maintainer guide](../CONTRIBUTING.md)
