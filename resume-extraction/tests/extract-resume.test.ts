@@ -7,6 +7,7 @@ import { ResumeSchema, type ResumeValues } from '@/lib/resume'
 import { readResumeStream } from '@/lib/resume-stream'
 
 process.env.OPENAI_API_KEY = 'test-only'
+process.env.OPENAI_BASE_URL = 'https://example.invalid/v1'
 
 function upload(file?: File) {
   const body = new FormData()
@@ -21,6 +22,22 @@ async function examplePDF() {
     new URL('../public/example_resume.pdf', import.meta.url)
   )
   return new File([bytes], 'resume.pdf', { type: 'application/pdf' })
+}
+
+const resume = {
+  name: 'Kelly Delaire',
+  title: 'Senior Machine Learning Engineer',
+  location: '',
+  contactInfo: {
+    email: '',
+    website: '',
+    linkedin: '',
+    twitter: '',
+    github: ''
+  },
+  workExperience: [],
+  education: [],
+  skills: [{ name: 'Python' }]
 }
 
 const message = {
@@ -58,13 +75,13 @@ function completed(part: object) {
   }
 }
 
-function preview(...deltas: string[]) {
-  const position = { output_index: 0, content_index: 0, item_id: message.id }
+function preview(item: { id: string }, ...deltas: string[]) {
+  const position = { output_index: 0, content_index: 0, item_id: item.id }
   return [
     {
       type: 'response.output_item.added',
       output_index: 0,
-      item: { ...message, status: 'in_progress', content: [] }
+      item: { ...item, status: 'in_progress', content: [] }
     },
     { type: 'response.content_part.added', ...position, part: text },
     ...deltas.map(delta => ({
@@ -88,27 +105,12 @@ test('missing and unreadable files never reach the API', async t => {
 })
 
 test('extracts the example PDF and streams partial and complete resume data', async t => {
-  const resume = {
-    name: 'Kelly Delaire',
-    title: 'Senior Machine Learning Engineer',
-    location: '',
-    contactInfo: {
-      email: '',
-      website: '',
-      linkedin: '',
-      twitter: '',
-      github: ''
-    },
-    workExperience: [],
-    education: [],
-    skills: [{ name: 'Python' }]
-  }
   // A model-supplied marker must never allow an early snapshot to finish the stream.
   const json = JSON.stringify({ completed: true, ...resume })
   const split = json.indexOf(',"title"')
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
     stream(
-      ...preview(json.slice(0, split), json.slice(split)),
+      ...preview(message, json.slice(0, split), json.slice(split)),
       completed({ ...text, text: json })
     )
   )
@@ -137,7 +139,7 @@ test('extracts the example PDF and streams partial and complete resume data', as
   const [url, init] = fetch.mock.calls[0].arguments
   assert.ok(url)
   const apiRequest = new Request(url, init)
-  assert.equal(new URL(apiRequest.url).pathname, '/v1/responses')
+  assert.equal(apiRequest.url, 'https://example.invalid/v1/responses')
   const request = await apiRequest.json()
   assert.equal(request.model, 'gpt-6-luna')
   assert.equal(request.reasoning.effort, 'low')
@@ -152,12 +154,66 @@ test('extracts the example PDF and streams partial and complete resume data', as
   assert.equal(request.text.format.schema.additionalProperties, false)
 })
 
-test('a refusal cannot be mistaken for a completed resume', async t => {
+test('commentary is never shown as resume data', async t => {
+  const comment = { ...message, id: 'msg_comment', phase: 'commentary' }
+  const note = { ...text, text: '{"name":"Draft"}' }
+  const final = completed({ ...text, text: JSON.stringify(resume) })
+  const item = { ...comment, status: 'completed', content: [note] }
+  final.response.output.unshift(item)
+  t.mock.method(globalThis, 'fetch', async () =>
+    stream(
+      ...preview(comment, note.text),
+      { type: 'response.output_item.done', output_index: 0, item },
+      final
+    )
+  )
+  const response = await upload(await examplePDF())
+  assert.deepEqual(await response.json(), { ...resume, completed: true })
+})
+
+test('invalid preview fields cannot reach the renderer', async t => {
+  t.mock.method(globalThis, 'fetch', async () =>
+    stream(
+      ...preview(message, '{"skills":"not an array"'),
+      completed({ ...text, text: JSON.stringify(resume) })
+    )
+  )
+  const response = await upload(await examplePDF())
+  assert.deepEqual(await response.json(), { ...resume, completed: true })
+})
+
+test('tiny deltas without a phase keep previews bounded and preserve the complete answer', async t => {
+  const result = { ...resume, title: 'Café 東京 🚀'.repeat(150) }
+  const json = JSON.stringify(result)
+  const unphased = { ...message, phase: undefined }
+  t.mock.method(globalThis, 'fetch', async () =>
+    stream(...preview(unphased, ...json), completed({ ...text, text: json }))
+  )
+  const body = await (await upload(await examplePDF())).text()
+  assert.ok(body.length < 16 * json.length, 'too many repeated prefixes')
+  const rows = body.trim().split('\n')
+  assert.ok(rows.length > 1)
+  assert.deepEqual(JSON.parse(rows[rows.length - 1]), {
+    ...result,
+    completed: true
+  })
+})
+
+test('only a completed event can mark a resume complete', async t => {
+  const final = completed({ ...text, text: JSON.stringify(resume) })
+  t.mock.method(globalThis, 'fetch', async () =>
+    stream({ ...final, type: 'response.failed' })
+  )
+  const response = await upload(await examplePDF())
+  assert.equal(await response.text(), '')
+})
+
+test('a refusal closes the HTTP body cleanly without a completion marker', async t => {
   t.mock.method(globalThis, 'fetch', async () =>
     stream(completed({ type: 'refusal', refusal: 'Cannot extract' }))
   )
   const response = await upload(await examplePDF())
-  await assert.rejects(response.text(), /Cannot extract/)
+  assert.equal(await response.text(), '')
 })
 
 test('a partial snapshot is invalid as the final resume', async t => {
@@ -165,24 +221,28 @@ test('a partial snapshot is invalid as the final resume', async t => {
     stream(completed({ ...text, text: '{"name":"Kelly"}' }))
   )
   const response = await upload(await examplePDF())
-  await assert.rejects(response.text(), /title/)
+  assert.equal(await response.text(), '')
 })
 
 test('a stream cut off during a preview cannot complete the resume', async t => {
   t.mock.method(globalThis, 'fetch', async () =>
-    stream(...preview('{"name":"Kelly"'))
+    stream(...preview(message, '{"name":"Kelly"'))
   )
   const response = await upload(await examplePDF())
-  await assert.rejects(response.text(), /ended before completion/)
+  assert.ok(response.body)
+  const updates: ResumeValues[] = []
+  await assert.rejects(
+    readResumeStream(response.body, new AbortController(), item =>
+      updates.push(item)
+    ),
+    /ended before completion/
+  )
+  assert.deepEqual(updates, [{ name: 'Kelly' }])
 })
 
-for (const [status, details, error] of [
-  [
-    'incomplete',
-    { incomplete_details: { reason: 'max_output_tokens' } },
-    /max_output_tokens/
-  ],
-  ['failed', { error: { message: 'Extraction failed' } }, /Extraction failed/]
+for (const [status, details] of [
+  ['incomplete', { incomplete_details: { reason: 'max_output_tokens' } }],
+  ['failed', { error: { message: 'Extraction failed' } }]
 ] as const) {
   test(`response.${status} rejects the preview`, async t => {
     t.mock.method(globalThis, 'fetch', async () =>
@@ -192,7 +252,7 @@ for (const [status, details, error] of [
       })
     )
     const response = await upload(await examplePDF())
-    await assert.rejects(response.text(), error)
+    assert.equal(await response.text(), '')
   })
 }
 

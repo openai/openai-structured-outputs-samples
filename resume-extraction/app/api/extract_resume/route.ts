@@ -4,6 +4,7 @@ import { parse } from 'partial-json'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { EXTRACT_VALUES_PROMPT, MODEL, REASONING_EFFORT } from '@/lib/constants'
 import {
+  ResumePreviewSchema,
   ResumeSchema,
   type ResumeSnapshot,
   type ResumeValues
@@ -66,27 +67,49 @@ export async function POST(request: Request) {
         controller.enqueue(encoder.encode(`${JSON.stringify(snapshot)}\n`))
       }
 
-      // The SDK supplies accumulated text. Only previews may be partial JSON.
-      stream.on('response.output_text.delta', ({ snapshot }) => {
-        if (snapshot.trimStart().startsWith('{')) send(parse(snapshot))
+      // Commentary is free-form text, even if it happens to look like JSON.
+      let answerId: string | undefined
+      let nextPreviewAt = 0
+      stream.on('response.output_item.added', ({ item }) => {
+        if (
+          item.type === 'message' &&
+          (item.phase == null || item.phase === 'final_answer')
+        ) {
+          answerId = item.id
+          nextPreviewAt = 0
+        }
+      })
+      stream.on('response.output_text.delta', ({ item_id, snapshot }) => {
+        if (item_id !== answerId || snapshot.length < nextPreviewAt) return
+        // Each snapshot repeats the whole prefix. Space previews geometrically
+        // to keep total parsing and transfer proportional to the answer size.
+        nextPreviewAt = snapshot.length + Math.ceil(snapshot.length / 8)
+        if (!snapshot.trimStart().startsWith('{')) return
+        const preview = ResumePreviewSchema.safeParse(parse(snapshot))
+        if (preview.success) send(preview.data)
       })
 
-      const response = await stream.finalResponse()
-      if (response.status !== 'completed') {
-        throw new Error(
-          response.error?.message ??
-            response.incomplete_details?.reason ??
-            'Resume stream ended before completion'
-        )
+      let completed = false
+      stream.on('response.completed', () => {
+        completed = true
+      })
+      // A broken connection before the first preview can trigger a retry of
+      // the upload. Close normally on failure and omit the completion marker.
+      const response = await stream.finalResponse().catch(() => null)
+      const refused = response?.output.some(
+        item =>
+          item.type === 'message' &&
+          item.content.some(part => part.type === 'refusal')
+      )
+      if (
+        completed &&
+        response?.status === 'completed' &&
+        !refused &&
+        response.output_parsed
+      ) {
+        // zodTextFormat validates the final answer against ResumeSchema.
+        send(response.output_parsed, true)
       }
-      for (const item of response.output) {
-        if (item.type !== 'message') continue
-        const refusal = item.content.find(part => part.type === 'refusal')
-        if (refusal) throw new Error(refusal.refusal)
-      }
-      // zodTextFormat validates the final answer against ResumeSchema.
-      if (!response.output_parsed) throw new Error('No resume returned')
-      send(response.output_parsed, true)
       controller.close()
     },
     cancel() {

@@ -8,6 +8,9 @@ import { tools } from '@/lib/tools/tools'
 import { handleTool } from '@/lib/tools/tools-handling'
 import store from '@/stores/useConversationStore'
 
+process.env.OPENAI_API_KEY = 'test-only'
+process.env.OPENAI_BASE_URL = 'https://example.invalid/v1'
+
 function stream(...events: unknown[]) {
   return new Response(
     events.map(event => `${JSON.stringify(event)}\n`).join('')
@@ -56,7 +59,6 @@ test('inherited object properties cannot be called as tools', async () => {
 })
 
 test('a completed tool call is paired with its result and replayed with reasoning', async t => {
-  process.env.OPENAI_API_KEY = 'test-only'
   const user = { role: 'user', content: 'Add two to my cart' } as const
   const preamble = {
     type: 'message',
@@ -107,7 +109,7 @@ test('a completed tool call is paired with its result and replayed with reasonin
       return POST(new Request('http://localhost/api/turn_response', init))
     }
     const apiRequest = new Request(url, init)
-    assert.equal(new URL(apiRequest.url).pathname, '/v1/responses')
+    assert.equal(apiRequest.url, 'https://example.invalid/v1/responses')
     const request = await apiRequest.json()
     assert.equal(request.model, 'gpt-6.2-sol')
     assert.equal(request.reasoning.effort, 'medium')

@@ -5,6 +5,9 @@ import { POST } from '@/app/api/generate_ui/route'
 import { getComponent } from '@/lib/components-mapping'
 import { type GenerateUIArguments, handleMessage } from '@/lib/handle-message'
 
+process.env.OPENAI_API_KEY = 'test-only'
+process.env.OPENAI_BASE_URL = 'https://example.invalid/v1'
+
 const endpoint = 'http://localhost/api/generate_ui'
 
 test('rejects malformed, missing, non-string and blank prompts', async t => {
@@ -19,7 +22,6 @@ test('rejects malformed, missing, non-string and blank prompts', async t => {
 })
 
 test('streams partial arguments and renders the completed nested component', async t => {
-  process.env.OPENAI_API_KEY = 'test-only'
   const prompt = 'Show a card'
   const card = {
     component: {
@@ -62,7 +64,7 @@ test('streams partial arguments and renders the completed nested component', asy
   await handleMessage(prompt, update => updates.push(update))
   const [url, init] = fetch.mock.calls[1].arguments
   const apiRequest = new Request(url, init)
-  assert.equal(new URL(apiRequest.url).pathname, '/v1/responses')
+  assert.equal(apiRequest.url, 'https://example.invalid/v1/responses')
   const request = await apiRequest.json()
   assert.equal(request.model, 'gpt-6.3-astra')
   assert.equal(request.reasoning.effort, 'medium')
