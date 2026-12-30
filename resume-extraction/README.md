@@ -18,44 +18,42 @@ As an example, the app extracts key details from PDF resumes.
 
 Use Node.js 24 LTS and an OpenAI API key with access to [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna). You can change the model in [`lib/constants.ts`](lib/constants.ts).
 
-1. Enter the `resume-extraction` directory. If you’re already there, skip to step 2.
-
-   From the repository root, run `cd ./resume-extraction`. For a fresh checkout, run both commands together.
+1. Clone the repository:
 
    ```bash
    git clone https://github.com/openai/openai-structured-outputs-samples.git &&
      cd ./openai-structured-outputs-samples/resume-extraction
    ```
 
-2. Install dependencies.
+2. Install dependencies:
 
    ```bash
    npm ci
    ```
 
-3. Replace `your-api-key` with your API key and set it in the same terminal.
+3. Set up your environment:
 
    ```bash
    export OPENAI_API_KEY=your-api-key
    ```
 
-   Alternatively, put this line in `.env.local` in the sample directory and replace the placeholder.
+   Or create a `.env.local` file in the `resume-extraction` folder containing:
 
-   ```dotenv
-   OPENAI_API_KEY=your-api-key
+   ```bash
+   OPENAI_API_KEY=<your-api-key>
    ```
 
-4. Run the demo.
+4. Run the demo
 
    ```bash
    npm run dev
    ```
 
-   Open the local URL printed by Next.js (usually [http://localhost:3000](http://localhost:3000)).
+   The app will be available at [`http://localhost:3000`](http://localhost:3000).
 
 ## Usage
 
-Click **use the example** to try the [sample resume](./public/example_resume.pdf), or upload a PDF with selectable text. The app extracts text from each page and sends it to the OpenAI API. Image-only scans need OCR first.
+To test the app, you can either upload a PDF resume with extractable text or use the [example resume](./public/example_resume.pdf) provided by clicking on the "Use the example" button.
 
 You can then see the extracted fields stream in the UI. To see the full JSON response, toggle the JSON view by clicking on the "{}" icon in the top right.
 
